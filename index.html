@@ -82,6 +82,19 @@ p.mut:empty{display:none}
 .err{background:var(--err-s);border-color:var(--err-b);border-left-color:#c0392b}
 .acoes{margin:12px 0}
 [hidden]{display:none!important}
+/* assinatura "Desenvolvido por Lucas Souto" (padrão da marca) */
+.marca{display:flex;align-items:center}
+.cred-top{font-size:13px;color:var(--tx2);text-decoration:none;white-space:nowrap;margin-left:6px;
+  padding-left:14px;border-left:1px solid var(--bd2);line-height:28px}
+.cred-top b{font-weight:600}
+@media(max-width:760px){.cred-top{display:none}}
+.credito{text-align:center;font-size:13px;color:var(--pri);padding:10px 0 24px}
+.credito a{color:var(--pri);font-weight:600;text-decoration:none;
+  border-bottom:1px solid color-mix(in srgb,var(--pri) 40%,transparent)}
+.brilho{background:linear-gradient(110deg,var(--pri) 35%,#8fb8ef 50%,var(--pri) 65%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:brilho 3.2s linear infinite}
+@keyframes brilho{from{background-position:100% 0}to{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){.brilho{animation:none;color:var(--pri);background:none}}
 @media (max-width:700px){
  header>div,main{padding-left:10px;padding-right:10px}
  section{padding:0 10px 10px}h2{margin:0 -10px 10px;padding:10px}
@@ -93,7 +106,7 @@ p.mut:empty{display:none}
 </style>
 </head>
 <body>
-<header><div><h1>Relatório de Pagamentos — Retenção de IR PJ</h1><p>Envie o CSV de pagamentos (ou um XLSX já alterado) e baixe o XLSX no modelo. O arquivo é processado no seu navegador.</p></div></header>
+<header><div><div class="marca"><h1>Relatório de Pagamentos — Retenção de IR PJ</h1><a class="cred-top" href="https://lucas-souto-sites.vercel.app/" target="_blank" rel="noopener">por <b class="brilho">Lucas Souto</b></a></div><p>Envie o CSV de pagamentos (ou um XLSX já alterado) e baixe o XLSX no modelo. O arquivo é processado no seu navegador.</p></div></header>
 <main>
 <section>
 <h2><span class="n">1</span>Arquivo CSV ou XLSX</h2>
@@ -147,6 +160,7 @@ p.mut:empty{display:none}
 </section>
 </div>
 </main>
+<footer class="credito">Desenvolvido por <a href="https://lucas-souto-sites.vercel.app/" target="_blank" rel="noopener">Lucas Souto</a></footer>
 <script>
 "use strict";
 const BASE_MODELO={"00000000324760":["TRIBUTAVEL","64.22-1-00",2.4],"00360305089687":["TRIBUTAVEL","64.23-9-00",2.4],"00698118000116":["TRIBUTAVEL","35.14-0-00",1.2],"01311510000000":["NÃO TRIBUTAVEL","",""],"01739730000000":["NÃO TRIBUTAVEL","",""],"02457380000000":["NÃO TRIBUTAVEL","",""],"02537890000109":["TRIBUTAVEL","46.44-3-01",1.2],"02558157000162":["TRIBUTAVEL","61.10-8-01",4.8],"02563944000100":["TRIBUTAVEL","47.44-0-05",1.2],"04172480000000":["NÃO TRIBUTAVEL","",""],"04276280000000":["NÃO TRIBUTAVEL","",""],"04517270000000":["NÃO TRIBUTAVEL","",""],"05748871000101":["TRIBUTAVEL","47.32-6-00",1.2],"07339730000000":["NÃO TRIBUTAVEL","",""],"07657865000174":["TRIBUTAVEL","47.44-0-01",1.2],"08320470000000":["NÃO TRIBUTAVEL","",""],"08382110000000":["NÃO TRIBUTAVEL","",""],"08709240000000":["NÃO TRIBUTAVEL","",""],"08758000000167":["TRIBUTAVEL","46.41-9-03",1.2],"08895190000000":["NÃO TRIBUTAVEL","",""],"09104426000160":["NÃO TRIBUTAVEL","",""],"09470790000000":["NÃO TRIBUTAVEL","",""],"09932250000000":["NÃO TRIBUTAVEL","",""],"10513500000000":["NÃO TRIBUTAVEL","",""],"10869500000000":["NÃO TRIBUTAVEL","",""],"11166500000000":["NÃO TRIBUTAVEL","",""],"11568200000000":["NÃO TRIBUTAVEL","",""],"11699534000174":["TRIBUTAVEL","65.12-0-00",2.4],"12916400000000":["NÃO TRIBUTAVEL","",""],"13264773000127":["TRIBUTAVEL","46.45-1-01",1.2],"14199700000000":["NÃO TRIBUTAVEL","",""],"17254500000000":["NÃO TRIBUTAVEL","",""],"17349596000132":["TRIBUTAVEL","47.31-8-00",0.24],"18134800000000":["NÃO TRIBUTAVEL","",""],"18209965000154":["TRIBUTAVEL","46.61-3-00",1.2],"18715600000000":["NÃO TRIBUTAVEL","",""],"20098200000000":["NÃO TRIBUTAVEL","",""],"20489100000000":["NÃO TRIBUTAVEL","",""],"20601837000608":["TRIBUTAVEL","47.44-0-01",1.2],"20628376000152":["TRIBUTAVEL","45.11-1-04",1.2],"20914500000000":["NÃO TRIBUTAVEL","",""],"21083795000119":["TRIBUTAVEL","86.10-1-02",4.8],"21251905000104":["TRIBUTAVEL","69.12-5-00",4.8],"21427400000000":["NÃO TRIBUTAVEL","",""],"21523543000163":["TRIBUTAVEL","45.30-7-05",1.2],"22662400000000":["NÃO TRIBUTAVEL","",""],"22803900000000":["NÃO TRIBUTAVEL","",""],"22996300000000":["NÃO TRIBUTAVEL","",""],"23311800000000":["NÃO TRIBUTAVEL","",""],"23705300000000":["NÃO TRIBUTAVEL","",""],"26694710000152":["TRIBUTAVEL","86.30-5-03",4.8],"27125307000175":["TRIBUTAVEL","41.20-4-00",1.2],"27550300000000":["NÃO TRIBUTAVEL","",""],"28123100000000":["NÃO TRIBUTAVEL","",""],"28143300000000":["NÃO TRIBUTAVEL","",""],"30330883000169":["TRIBUTAVEL","45.11-1-03",1.2],"30367700000000":["NÃO TRIBUTAVEL","",""],"31546700000000":["NÃO TRIBUTAVEL","",""],"32472000000000":["NÃO TRIBUTAVEL","",""],"33000100000000":["NÃO TRIBUTAVEL","",""],"33041260048604":["TRIBUTAVEL","47.53-9-00",1.2],"33584600000000":["NÃO TRIBUTAVEL","",""],"34386400000000":["NÃO TRIBUTAVEL","",""],"35569300000000":["NÃO TRIBUTAVEL","",""],"35825700000000":["NÃO TRIBUTAVEL","",""],"36391700000000":["NÃO TRIBUTAVEL","",""],"36976500000000":["NÃO TRIBUTAVEL","",""],"38651059000112":["TRIBUTAVEL","43.21-5-00",1.2],"39346861035038":["TRIBUTAVEL","74.90-1-04",4.8],"39786983001736":["TRIBUTAVEL","45.11-1-01",1.2],"40771800000000":["NÃO TRIBUTAVEL","",""],"40975800000000":["NÃO TRIBUTAVEL","",""],"41041388000156":["TRIBUTAVEL","94.93-6-00",4.8],"41466200000000":["NÃO TRIBUTAVEL","",""],"41756900000000":["NÃO TRIBUTAVEL","",""],"41814269000199":["TRIBUTAVEL","86.30-5-03",4.8],"42184100000000":["NÃO TRIBUTAVEL","",""],"44376566000198":["TRIBUTAVEL","47.44-0-99",1.2],"47123700000000":["NÃO TRIBUTAVEL","",""],"48189900000000":["NÃO TRIBUTAVEL","",""],"60746948276703":["TRIBUTAVEL","64.22-1-00",2.4],"65312000000000":["NÃO TRIBUTAVEL","",""],"65965154000163":["TRIBUTAVEL","46.61-3-00",1.2],"71000731000185":["NÃO TRIBUTAVEL","",""],"86534400000000":["NÃO TRIBUTAVEL","",""]};
