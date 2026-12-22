@@ -109,9 +109,10 @@ p.mut:empty{display:none}
 <header><div><div class="marca"><h1>Relatório de Pagamentos — Retenção de IR PJ</h1><a class="cred-top" href="https://lucas-souto-sites.vercel.app/" target="_blank" rel="noopener">por <b class="brilho">Lucas Souto</b></a></div><p>Envie o CSV de pagamentos (ou um XLSX já alterado) e baixe o XLSX no modelo. O arquivo é processado no seu navegador.</p></div></header>
 <main>
 <section>
-<h2><span class="n">1</span>Arquivo CSV ou XLSX</h2>
-<div id="drop" role="button" tabindex="0">Arraste o CSV ou o XLSX aqui ou <b>clique para escolher</b><input id="file" type="file" accept=".csv,.xlsx,.xlsm,.xls,text/csv" hidden></div>
+<h2><span class="n">1</span>Arquivos CSV ou XLSX</h2>
+<div id="drop" role="button" tabindex="0">Arraste um ou vários arquivos CSV/XLSX aqui (pode ser de vários anos) ou <b>clique para escolher</b><input id="file" type="file" multiple accept=".csv,.xlsx,.xlsm,.xls,text/csv" hidden></div>
 <div id="msg" aria-live="polite"></div>
+<div class="row acoes" id="limpar1" hidden style="margin-bottom:0"><button class="sec" data-limpar>Limpar tudo</button><span class="mut">Zera a tela para o próximo trabalho. As classificações dos CNPJs continuam salvas.</span></div>
 </section>
 
 <div id="app" hidden>
@@ -153,7 +154,7 @@ p.mut:empty{display:none}
 <div class="row bar acoes">
 <label>Mês para extrair <select id="fMes"></select></label>
 <label>Município <input type="text" id="muni" maxlength="60" placeholder="Ex.: Mutum" autocomplete="off"></label>
-<button id="bXlsx">Baixar XLSX</button><button class="sec" id="bZip">Baixar um XLSX por mês (.zip)</button></div>
+<button id="bXlsx">Baixar XLSX</button><button class="sec" id="bZip">Baixar um XLSX por mês (.zip)</button><button class="sec" data-limpar>Limpar tudo</button></div>
 <p class="mut" id="nomeArq"></p>
 <div class="wrap"><table><thead id="ph"></thead><tbody id="pb"></tbody></table></div>
 <p class="mut depois" id="prevN"></p>
@@ -169,7 +170,7 @@ const COLS=["ANO","MÊS","CNPJ","ENQUADRAMENTO TRIBUTARIO","NOME CREDOR","N EMPE
 const CAMPOS=[["ano","ANO",["num_ano_referencia","ano"]],["mes","MÊS",["num_mes_referencia","mes"]],["doc","CNPJ",["num_doc_credor","cnpj_credor","cnpj"]],["nome","NOME CREDOR",["nom_credor","nome_credor","credor"]],["emp","N EMPENHO",["num_empenho","n_empenho","empenho"]],["data","DATA PAGAMENTO",["dat_pagamento","data_pagamento"]],["hist","HISTORICO",["dsc_pagamento","historico"]],["base","BASE DE CALCULO",["vlr_pag_fonte","base_de_calculo","valor_pago","vlr_pago"]],["enq","ENQUADRAMENTO TRIBUTARIO",["enquadramento_tributario","enquadramento_tributacao","enquadramento"],true],["cnae","CNAE",["cnae"],true],["aliq","ALIQUOTA",["aliquota"],true],["org","(filtro) Órgão",["cod_orgao"],true],["anu","(conferência) Anulado",["vlr_anu_fonte"],true]];
 const MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const $=id=>document.getElementById(id);
-let head=[],raw=[],map={},user={},api={},rodada=0,consultando=false,editado=new Set();
+let origem=[],carga=0,head=[],raw=[],map={},user={},api={},rodada=0,consultando=false,editado=new Set();
 try{user=JSON.parse(localStorage.getItem("irpj_base")||"{}");api=JSON.parse(localStorage.getItem("irpj_api")||"{}")}catch(e){}
 const save=()=>{try{localStorage.setItem("irpj_base",JSON.stringify(user))}catch(e){}};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -228,7 +229,7 @@ async function parseXLSX(buf){
         col=ref?[...ref[1]].reduce((a,l)=>a*26+l.charCodeAt(0)-64,0)-1:col+1;
         const vm=/<v>([\s\S]*?)<\/v>/.exec(d);let v="";
         if(t==="inlineStr")v=textoT(d);else if(vm)v=t==="s"?ss[+vm[1]]??"":t==="str"||t==="e"||t==="b"?desxml(vm[1]):String(Number(vm[1]));
-        if(col===docCol&&!t&&/^[1-9]\d{0,13}$/.test(v))v=v.padStart(14,"0"); // CNPJ numérico perde os zeros à esquerda
+        if(col===docCol&&(!t||t==="n")&&/^[1-9]\d{0,13}$/.test(v))v=v.padStart(14,"0"); // CNPJ numérico perde os zeros à esquerda
         r[col]=v;
       }
       const lin=Array.from(r,v=>v??"");
@@ -271,10 +272,10 @@ function registros(){
   raw.forEach((r,i)=>{
     const g=k=>ix[k]<0?"":r[ix[k]].trim();
     const base=num(g("base")),dt=data(g("data")),anu=num(g("anu")||"0");
-    if(isNaN(base)||!dt||!+g("ano")||!(+g("mes")>=1&&+g("mes")<=12)){erros.push(i+2);return}
+    if(isNaN(base)||!dt||!+g("ano")||!(+g("mes")>=1&&+g("mes")<=12)){erros.push(origem[i]);return}
     const doc=docInfo(g("doc"));
     const cl=classeArquivo(g("enq"),g("cnae"),g("aliq"));
-    if(cl?.erro)ruins.push(`linha ${i+2} (${cl.erro})`);
+    if(cl?.erro)ruins.push(`linha ${origem[i]} (${cl.erro})`);
     out.push({arq:cl&&!cl.erro?cl:null,ano:+g("ano"),mes:+g("mes"),doc:doc.d,tipo:doc.t,nome:g("nome"),emp:g("emp"),data:dt,hist:g("hist"),base,anu,org:g("org")});
   });
   return{out,erros,ruins};
@@ -332,9 +333,10 @@ function estado(c,nome){
   const g=porNome(nome);return g?{s:"sug",k:g}:{s:"pend",k:{e:"",c:"",a:"",o:""}}}
 
 /* ---------- seleção ---------- */
+const noPeriodo=(r,m)=>!m||String(r.ano)===m||`${r.ano}-${r.mes}`===m;
 function selecao(mes){
   const{out,erros,ruins}=registros(),m=mes??$("fMes").value,o=$("fOrg").value,pf=$("fPF").checked;
-  const periodo=out.filter(r=>(m===""||`${r.ano}-${r.mes}`===m)&&(o===""||r.org===o));
+  const periodo=out.filter(r=>noPeriodo(r,m)&&(o===""||r.org===o));
   const anulados=periodo.filter(r=>r.anu&&r.anu>=r.base);
   let lin=periodo.filter(r=>!(r.anu&&r.anu>=r.base));
   const excl=pf?0:lin.filter(r=>r.tipo!=="PJ").length;
@@ -397,8 +399,8 @@ function zip(files){ // sem compressão: sem bibliotecas externas
 function baixar(bytes,nome,tipo){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bytes],{type:tipo}));a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const nomeMuni=()=>$("muni").value.replace(/[\\/:*?"<>|.\x00-\x1f]+/g," ").trim().replace(/\s+/g,"_").toLocaleUpperCase("pt-BR");
 // ex.: RELATORIO_DE_PAGAMENTO_MUTUM_JANEIRO_2021.xlsx
-function nomeArq(m,lin){const[y,mm]=(m||"").split("-"),anos=m?y:[...new Set(lin.map(x=>x.ano))].sort().join("-");
-  return["RELATORIO_DE_PAGAMENTO",nomeMuni(),m?MESES[mm-1].toLocaleUpperCase("pt-BR"):"TODOS_OS_MESES",anos].filter(Boolean).join("_")+".xlsx"}
+function nomeArq(m,lin){const[y,mm]=(m||"").split("-"),anos=y?y:[...new Set(lin.map(x=>x.ano))].sort().join("-");
+  return["RELATORIO_DE_PAGAMENTO",nomeMuni(),mm?MESES[mm-1].toLocaleUpperCase("pt-BR"):"TODOS_OS_MESES",anos].filter(Boolean).join("_")+".xlsx"}
 
 /* ---------- tela ---------- */
 // guarda na base o que veio alterado no seu XLS, para valer nos próximos arquivos
@@ -413,7 +415,7 @@ function aprender(){
 }
 function fornecedores(){
   const{out}=registros(),m=$("fMes").value,o=$("fOrg").value,g=new Map();
-  for(const r of out){if(r.tipo!=="PJ"||(m!==""&&`${r.ano}-${r.mes}`!==m)||(o!==""&&r.org!==o))continue;
+  for(const r of out){if(r.tipo!=="PJ"||!noPeriodo(r,m)||(o!==""&&r.org!==o))continue;
     const f=g.get(r.doc)||{doc:r.doc,nome:r.nome,q:0,t:0,arqs:[]};f.q++;f.t+=r.base;if(r.arq)f.arqs.push(r.arq);g.set(r.doc,f)}
   return[...g.values()].map(f=>{if(f.arqs.length<f.q||editado.has(f.doc))return{...f,...estado(f.doc,f.nome)};
     const varia=new Set(f.arqs.map(a=>a.e+a.c+a.a)).size>1;return{...f,s:"arq",k:{...f.arqs[0],o:varia?"Varia entre as linhas":"Do seu arquivo"}}}).sort((a,b)=>b.t-a.t);
@@ -438,7 +440,9 @@ function render(){
   $("ph").innerHTML="<tr>"+COLS.map((c,i)=>`<th${i===8||i>9?' class="n-col"':""}>${c}</th>`).join("")+"</tr>";
   $("pb").innerHTML=lin.slice(0,100).map(x=>`<tr><td>${x.ano}</td><td>${x.mes}</td><td class="cod">${fmtCnpj(x.doc)}</td><td class="num">${x.enq}</td><td class="nome">${esc(x.nome)}</td><td class="cod">${esc(x.emp)}</td><td class="num">${x.data.br}</td><td class="hist" title="${esc(x.hist)}">${esc(x.hist.slice(0,60))}${x.hist.length>60?"…":""}</td><td class="n">${brl(x.base)}</td><td class="cod">${x.cnae}</td><td class="n">${String(x.aliq).replace(".",",")}</td><td class="n">${x.ir===""?"":brl(x.ir)}</td></tr>`).join("")||'<tr><td colspan="12" class="vazio">Nenhum pagamento para o mês e o órgão selecionados.</td></tr>';
   $("prevN").textContent=`Prévia: ${Math.min(100,lin.length)} de ${lin.length} linhas.`;
-  $("nomeArq").textContent=lin.length?"Nome do arquivo: "+nomeArq($("fMes").value,lin):"";
+  const anos=separarAnos(lin);
+  $("nomeArq").textContent=!lin.length?"":anos?"Arquivos no .zip: "+anos.map(a=>nomeArq(a[0],a[1])).join(", "):"Nome do arquivo: "+nomeArq($("fMes").value,lin);
+  $("bXlsx").textContent=anos?"Baixar um XLSX por ano (.zip)":"Baixar XLSX";
   $("bXlsx").disabled=$("bZip").disabled=consultando||!lin.length;
 }
 function mapear(){
@@ -454,34 +458,74 @@ function filtros(){
   if(falta.length)return;
   const{out}=registros(),ms=[...new Set(out.map(r=>`${r.ano}-${r.mes}`))].sort((a,b)=>{const[x,y]=a.split("-"),[z,w]=b.split("-");return x-z||y-w});
   $("fMes").innerHTML=ms.map(m=>{const[y,mm]=m.split("-");return`<option value="${m}">${MESES[mm-1]}/${y}</option>`}).join("");
-  $("fMes").insertAdjacentHTML("afterbegin",'<option value="">Todos os meses (um só arquivo)</option>');$("fMes").value="";
+  const anos=[...new Set(out.map(r=>r.ano))].sort();
+  $("fMes").insertAdjacentHTML("afterbegin",anos.length>1
+    ?'<option value="">Todos os anos (um arquivo por ano)</option>'+anos.map(a=>`<option value="${a}">Ano ${a} inteiro</option>`).join("")
+    :'<option value="">Todos os meses (um só arquivo)</option>');
+  $("fMes").value="";
   $("fOrg").innerHTML='<option value="">Todos</option>'+[...new Set(out.map(r=>r.org).filter(Boolean))].sort().map(o=>`<option value="${esc(o)}">Órgão ${esc(o)}</option>`).join("");
   render();
 }
-async function abrir(file){
+async function lerArquivo(file){
+  const buf=await file.arrayBuffer(),b=new Uint8Array(buf,0,Math.min(4,buf.byteLength));let p;
+  if(b[0]===0xD0&&b[1]===0xCF)throw new Error("Este é o formato antigo .xls (ou um arquivo com senha). No Excel, use Salvar como → Pasta de Trabalho do Excel (.xlsx) e envie de novo.");
+  if(b[0]===0x50&&b[1]===0x4B)p=await parseXLSX(buf);
+  else{let txt;try{txt=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder("windows-1252").decode(buf)}p=parseCSV(txt)}
+  if(!p.rows.length)throw new Error("O arquivo não tem linhas de dados.");
+  p.nome=file.name;p.map={};
+  for(const[k,,al]of CAMPOS)p.map[k]=al.map(a=>p.h.find(h=>chave(h)===a)).find(Boolean)||"";
+  return p;
+}
+// vários arquivos: cada um é mapeado pelo nome das próprias colunas e juntado num formato único
+function juntar(ps){
+  if(ps.length===1){const p=ps[0];return{h:p.h,rows:p.rows,map:p.map,origem:p.rows.map((_,i)=>String(i+2))}}
+  for(const p of ps){const falta=CAMPOS.filter(([k,,,o])=>!o&&!p.map[k]).map(c=>c[1]);
+    if(falta.length)throw new Error(`${p.nome}: não encontrei ${falta.join(", ")}. Envie esse arquivo sozinho para escolher as colunas.`)}
+  const h=CAMPOS.map(c=>c[2][0]),map={},rows=[],origem=[];
+  CAMPOS.forEach(([k],n)=>map[k]=ps.some(p=>p.map[k])?h[n]:"");
+  for(const p of ps){const ix=CAMPOS.map(([k])=>p.map[k]?p.h.indexOf(p.map[k]):-1);
+    p.rows.forEach((r,i)=>{rows.push(ix.map(c=>c<0?"":r[c]??""));origem.push(`${i+2} de ${p.nome}`)})}
+  return{h,rows,map,origem};
+}
+// avisa sobre arquivos que podem não combinar (mesmo período repetido ou municípios diferentes)
+function conferirArquivos(ps){
+  const av=[],visto=[],rep=new Set();
+  for(const p of ps){const c=k=>p.h.indexOf(p.map[k]),ms=new Map();
+    for(const r of p.rows){const m=`${String(r[c("mes")]).padStart(2,"0")}/${r[c("ano")]}`;(ms.get(m)||ms.set(m,new Set()).get(m)).add(p.map.org?r[c("org")]:"")}
+    // repetido = mesmo mês e mesmo órgão (ou um dos arquivos sem a coluna de órgão)
+    for(const[m,orgs]of ms)if(visto.some(v=>{const o=v.get(m);return o&&(o.has("")||orgs.has("")||[...orgs].some(x=>o.has(x)))}))rep.add(m);
+    visto.push(ms)}
+  if(rep.size)av.push(`O período ${[...rep].slice(0,6).join(", ")}${rep.size>6?"…":""} aparece em mais de um arquivo. Confira se não há pagamento em dobro.`);
+  const mun=new Set(ps.map(p=>/\b\d{4}\.(\d{7})\./.exec(p.nome)?.[1]).filter(Boolean));
+  if(mun.size>1)av.push(`Os nomes dos arquivos indicam municípios diferentes (${[...mun].join(", ")}). Envie um município por vez.`);
+  return av;
+}
+async function abrir(lista){
+  const arquivos=[...lista];if(!arquivos.length)return;
+  const minha=++carga;
   try{
-    $("msg").textContent="Lendo…";$("app").hidden=true;rodada++;consultando=false;
-    const buf=await file.arrayBuffer(),b=new Uint8Array(buf,0,Math.min(4,buf.byteLength));let p;editado=new Set();
-    if(b[0]===0xD0&&b[1]===0xCF)throw new Error("Este é o formato antigo .xls (ou um arquivo com senha). No Excel, use Salvar como → Pasta de Trabalho do Excel (.xlsx) e envie de novo.");
-    if(b[0]===0x50&&b[1]===0x4B)p=await parseXLSX(buf);
-    else{let txt;try{txt=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder("windows-1252").decode(buf)}p=parseCSV(txt)}
-    if(!p.rows.length)throw new Error("O arquivo não tem linhas de dados.");
-    const nm=new RegExp("^RELATORIO_DE_PAGAMENTO_(.+?)_("+MESES.join("|")+"|TODOS_OS_MESES)_\\d{4}","i").exec(file.name);
+    $("msg").textContent="Lendo…";$("app").hidden=true;$("limpar1").hidden=true;rodada++;consultando=false;editado=new Set();
+    const ps=[],vistos=new Set(),iguais=[];
+    for(const f of arquivos){let p;try{p=await lerArquivo(f)}catch(e){throw new Error(arquivos.length>1?`${f.name}: ${e.message}`:e.message)}
+      const marca=p.h.join()+"\n"+p.rows.join("\n");
+      if(vistos.has(marca))iguais.push(f.name);else{vistos.add(marca);ps.push(p)}}
+    if(minha!==carga)return;
+    const nm=ps.map(p=>new RegExp("^RELATORIO_DE_PAGAMENTO_(.+?)_("+MESES.join("|")+"|TODOS_OS_MESES)_\\d{4}","i").exec(p.nome)).find(Boolean);
     $("muni").value=nm?nm[1].replace(/_/g," "):"";
-    head=p.h;raw=p.rows;map={};
-    for(const[k,,al]of CAMPOS)map[k]=al.map(a=>head.find(h=>chave(h)===a)).find(Boolean)||"";
+    const u=juntar(ps);head=u.h;raw=u.rows;origem=u.origem;map=u.map;
     // um XLS no modelo já traz as linhas escolhidas: não descarta pessoa física
-    $("fPF").checked=!!map.enq;aprender();
-    $("app").hidden=false;mapear();filtros();
-    if(CAMPOS.every(([k,,,o])=>o||map[k]))$("msg").innerHTML=`<p class="mut">${esc(file.name)} — ${raw.length.toLocaleString("pt-BR")} pagamentos lidos.</p>`;
-    if(CAMPOS.every(([k,,,o])=>o||map[k]))consultar(false);
-  }catch(e){$("app").hidden=true;$("msg").innerHTML=`<div class="warn err">Não foi possível ler o arquivo: ${esc(e.message)}</div>`}
+    $("fPF").checked=ps.every(p=>p.map.enq);aprender();
+    $("app").hidden=false;$("limpar1").hidden=false;mapear();filtros();
+    const ok=CAMPOS.every(([k,,,o])=>o||map[k]);
+    const av=conferirArquivos(ps);if(iguais.length)av.unshift(`Ignorei arquivo repetido: ${iguais.join(", ")}.`);
+    if(ok){$("msg").innerHTML=ps.map(p=>`<p class="mut">${esc(p.nome)} — ${p.rows.length.toLocaleString("pt-BR")} pagamentos lidos.</p>`).join("")+av.map(a=>`<div class="warn">${esc(a)}</div>`).join("");consultar(false)}
+  }catch(e){if(minha!==carga)return;$("app").hidden=true;$("limpar1").hidden=false;$("msg").innerHTML=`<div class="warn err">Não foi possível ler o arquivo: ${esc(e.message)}</div>`}
 }
 $("drop").onclick=()=>$("file").click();
 $("file").onclick=e=>e.stopPropagation();
 $("drop").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click()}};
-$("file").onchange=e=>{if(e.target.files[0])abrir(e.target.files[0]);e.target.value=""};
-for(const ev of["dragover","dragleave","drop"])$("drop").addEventListener(ev,e=>{e.preventDefault();$("drop").classList.toggle("on",ev==="dragover");if(ev==="drop"&&e.dataTransfer.files[0])abrir(e.dataTransfer.files[0])});
+$("file").onchange=e=>{abrir(e.target.files);e.target.value=""};
+for(const ev of["dragover","dragleave","drop"])$("drop").addEventListener(ev,e=>{e.preventDefault();$("drop").classList.toggle("on",ev==="dragover");if(ev==="drop")abrir(e.dataTransfer.files)});
 $("map").onchange=e=>{map[e.target.dataset.m]=e.target.value;mapear();filtros();if(CAMPOS.every(([k,,,o])=>o||map[k]))consultar(false)};
 for(const id of["fMes","fOrg","fPF","fSt"])$(id).onchange=render;
 $("busca").oninput=render;
@@ -521,8 +565,25 @@ $("imp").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text(
   for(const[c,v]of Object.entries(j))if(/^\d{14}$/.test(c)&&v&&["TRIBUTAVEL","NÃO TRIBUTAVEL"].includes(v.e)&&(v.a===""||(isFinite(v.a)&&v.a>=0&&v.a<100))){user[c]={e:v.e,c:String(v.c||""),a:v.a===""?"":Number(v.a),o:String(v.o||"Importado")};n++}
   save();render();alert(`${n} credores importados.`)}catch(x){alert("Arquivo de base inválido.")}e.target.value=""};
 const XT="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-$("bXlsx").onclick=()=>{const{lin}=selecao();baixar(xlsx(lin,$("fFiltro").checked),nomeArq($("fMes").value,lin),XT)};
-$("bZip").onclick=()=>{const files=[];for(const o of $("fMes").options)if(o.value){const l=selecao(o.value).lin;if(l.length)files.push([nomeArq(o.value,l),xlsx(l,$("fFiltro").checked)])}baixar(zip(files),["RELATORIOS_DE_PAGAMENTO",nomeMuni()].filter(Boolean).join("_")+".zip","application/zip")};
+const nomeZip=sufixo=>["RELATORIOS_DE_PAGAMENTO",nomeMuni(),sufixo].filter(Boolean).join("_")+".zip";
+$("bXlsx").onclick=()=>{const{lin}=selecao(),f=$("fFiltro").checked,anos=separarAnos(lin);
+  if(anos)baixar(zip(anos.map(([a,l])=>[nomeArq(a,l),xlsx(l,f)])),nomeZip("POR_ANO"),"application/zip");
+  else baixar(xlsx(lin,f),nomeArq($("fMes").value,lin),XT)};
+$("bZip").onclick=()=>{const files=[];for(const o of $("fMes").options)if(o.value.includes("-")){const l=selecao(o.value).lin;if(l.length)files.push([nomeArq(o.value,l),xlsx(l,$("fFiltro").checked)])}baixar(zip(files),nomeZip(""),"application/zip")};
+/* com "todos os anos" e mais de um ano, cada ano sai no seu arquivo */
+function separarAnos(lin){if($("fMes").value!=="")return null;
+  const g=new Map();for(const r of lin)(g.get(r.ano)||g.set(r.ano,[]).get(r.ano)).push(r);
+  return g.size>1?[...g].map(([a,l])=>[String(a),l]):null}
+function limpar(){
+  rodada++;carga++;consultando=false;head=[];raw=[];origem=[];map={};editado=new Set();
+  for(const id of["msg","map","forn","pb","ph","kpis","aviso","fMes","fOrg","excl","prevN","nomeArq","nCol"])$(id).innerHTML="";
+  for(const id of["file","muni","busca","fSt","imp"])$(id).value="";
+  $("fPF").checked=$("fFiltro").checked=false;$("dCol").open=false;
+  $("apiMsg").textContent=AVISO_API;$("bParar").hidden=true;$("bApi").disabled=false;
+  $("app").hidden=true;$("limpar1").hidden=true;scrollTo(0,0);
+}
+for(const b of document.querySelectorAll("[data-limpar]"))b.onclick=limpar;
+const AVISO_API=$("apiMsg").textContent;
 </script>
 </body>
 </html>
