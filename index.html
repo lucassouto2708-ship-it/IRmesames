@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relatório de Pagamentos — IR PJ</title>
+<style>
+:root{
+ --bg:#f5f6f8;--sf:#fff;--sf2:#f9fafb;--tx:#1f2937;--tx2:#5b6472;--bd:#e2e5e9;--bd2:#c9ced6;
+ --pri:#1e4e8c;--pri-h:#173f73;--pri-s:#eaf2ff;
+ --ok:#11684a;--ok-s:#e6f4ee;--warn:#7a5312;--warn-s:#fdf5e3;--warn-b:#ecd9a8;--err:#a5311f;--err-s:#fcedeb;--err-b:#efc3bd;
+ --r:4px;--r2:6px;--h:32px;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:400 13.5px/1.45 Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--sf);border-bottom:1px solid var(--bd);border-top:3px solid var(--pri)}
+header>div{max-width:1400px;margin:0 auto;padding:12px 24px;display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap}
+h1{margin:0;font-size:18px;font-weight:700;color:var(--pri)}
+header p{margin:0;color:var(--tx2);font-size:12.5px}
+main{max-width:1400px;margin:0 auto;padding:16px 24px 32px}
+section{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r2);margin-bottom:12px;padding:0 16px 16px}
+h2{margin:0 -16px 12px;padding:10px 16px;font-size:14px;font-weight:600;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px}
+h2 .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:var(--r);background:var(--pri-s);color:var(--pri);font-size:12px;font-weight:700;flex:none}
+#drop{border:1px dashed var(--bd2);border-radius:var(--r2);padding:18px;text-align:center;cursor:pointer;background:var(--sf2);color:var(--tx2)}
+#drop b{color:var(--pri);text-decoration:underline}
+#drop:hover,#drop.on{border-color:var(--pri);background:var(--pri-s)}
+#msg:not(:empty){margin-top:10px}
+#msg p{margin:0}
+.row{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center}
+.bar{background:var(--sf2);border:1px solid var(--bd);border-radius:var(--r2);padding:8px 10px}
+label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500}
+input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:var(--pri)}
+button,select,input[type=text]{font:inherit;height:var(--h);border-radius:var(--r);border:1px solid var(--bd2);background:var(--sf);color:var(--tx)}
+select{padding:0 6px;max-width:100%}
+input[type=text]{padding:0 10px}
+button{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:500;padding:0 14px;cursor:pointer}
+button:hover:not(:disabled){background:var(--pri-h)}
+button.sec{background:var(--sf);color:var(--pri);border-color:var(--bd2)}
+button.sec:hover:not(:disabled){background:var(--pri-s);border-color:var(--pri)}
+button.danger{background:var(--sf);color:var(--err);border-color:var(--err-b)}
+button.danger:hover:not(:disabled){background:var(--err-s)}
+button:disabled{background:#eef0f3;border-color:var(--bd);color:#8b929d;cursor:not-allowed}
+button.sec:disabled{background:#eef0f3}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+details>summary{cursor:pointer;margin:0 -16px -16px;padding:10px 16px;list-style:none;display:flex;align-items:center;gap:8px}
+details>summary::-webkit-details-marker{display:none}
+details>summary h2{margin:0;padding:0;border:0}
+details>summary::after{content:"Mostrar";margin-left:auto;color:var(--pri);font-size:12.5px;font-weight:500}
+details[open]>summary{margin-bottom:12px;border-bottom:1px solid var(--bd)}
+details[open]>summary::after{content:"Ocultar"}
+section.col{padding-bottom:16px}
+.wrap{overflow:auto;max-height:480px;border:1px solid var(--bd);border-radius:var(--r2);background:var(--sf)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
+th{background:#eef1f5;color:#374151;font-size:11.5px;font-weight:600;position:sticky;top:0;z-index:1;text-align:left;padding:7px 10px;white-space:nowrap;border-bottom:1px solid var(--bd2)}
+td{border-bottom:1px solid #edeff2;padding:5px 10px;vertical-align:middle}
+tbody tr:nth-child(even) td{background:var(--sf2)}
+tbody tr:hover td{background:var(--pri-s)}
+tbody tr:last-child td{border-bottom:0}
+td select,td input[type=text]{height:28px;font-size:12.5px}
+td input[type=text]{width:96px;font-family:var(--mono);padding:0 6px}
+td button{height:26px;padding:0 10px;font-size:12px}
+.n-col,td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cod{font-family:var(--mono);font-size:12px;white-space:nowrap}
+.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.nome{min-width:220px}.hist{min-width:280px;color:var(--tx2)}
+.orig{min-width:150px}
+.vazio{text-align:center;color:var(--tx2);padding:24px}
+.tag{display:inline-block;font-size:11px;font-weight:600;border:1px solid;border-radius:var(--r);padding:1px 7px;white-space:nowrap}
+.ok{background:var(--ok-s);color:var(--ok);border-color:#bfe0d2}
+.auto{background:var(--pri-s);color:var(--pri);border-color:#c5d9f7}
+.arq{background:#f0f1f4;color:#374151;border-color:var(--bd2)}
+.sug{background:var(--warn-s);color:var(--warn);border-color:var(--warn-b)}
+.pend{background:var(--err-s);color:var(--err);border-color:var(--err-b)}
+#kpis{gap:0;border:1px solid var(--bd);border-radius:var(--r2);align-items:stretch}
+.kpi{flex:1 1 170px;padding:8px 14px;color:var(--tx2);font-size:12px;border-right:1px solid var(--bd)}
+.kpi:last-child{border-right:0}
+.kpi b{display:block;font-size:18px;font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums}
+.mut{color:var(--tx2);font-size:12.5px}
+p.mut{margin:0 0 10px}
+p.mut:empty{display:none}
+.depois{margin:10px 0 0!important}
+.warn{background:var(--warn-s);border:1px solid var(--warn-b);border-left:3px solid #b7791f;border-radius:var(--r);padding:9px 12px;margin:10px 0 0}
+.err{background:var(--err-s);border-color:var(--err-b);border-left-color:#c0392b}
+.acoes{margin:12px 0}
+[hidden]{display:none!important}
+@media (max-width:700px){
+ header>div,main{padding-left:10px;padding-right:10px}
+ section{padding:0 10px 10px}h2{margin:0 -10px 10px;padding:10px}
+ details>summary{margin:0 -10px -10px;padding:10px}
+ .acoes button,#bApi,#bAceitar,#busca{flex:1 1 100%}
+ button{height:auto;min-height:40px}select,input[type=text]{height:40px}td button{min-height:32px}
+ .kpi{flex-basis:50%;border-bottom:1px solid var(--bd)}
+}
+</style>
+</head>
+<body>
+<header><div><h1>Relatório de Pagamentos — Retenção de IR PJ</h1><p>Envie o CSV de pagamentos (ou um XLSX já alterado) e baixe o XLSX no modelo. O arquivo é processado no seu navegador.</p></div></header>
+<main>
+<section>
+<h2><span class="n">1</span>Arquivo CSV ou XLSX</h2>
+<div id="drop" role="button" tabindex="0">Arraste o CSV ou o XLSX aqui ou <b>clique para escolher</b><input id="file" type="file" accept=".csv,.xlsx,.xlsm,.xls,text/csv" hidden></div>
+<div id="msg" aria-live="polite"></div>
+</section>
+
+<div id="app" hidden>
+<section class="col">
+<details id="dCol"><summary><h2><span class="n">2</span>Colunas identificadas pelo nome</h2><span class="mut" id="nCol"></span></summary>
+<div class="wrap"><table><thead><tr><th>Coluna do XLS</th><th>Coluna do arquivo</th><th>Exemplo</th></tr></thead><tbody id="map"></tbody></table></div>
+</details>
+</section>
+
+<section>
+<h2><span class="n">3</span>O que entra no relatório</h2>
+<div class="row bar">
+<label>Órgão <select id="fOrg"></select></label>
+<label><input type="checkbox" id="fPF"> Incluir pessoas físicas e “não informado” (folha etc.)</label>
+<label><input type="checkbox" id="fFiltro"> Abrir o XLS já filtrado em TRIBUTAVEL</label>
+</div>
+<p class="mut depois" id="excl"></p>
+</section>
+
+<section>
+<h2><span class="n">4</span>Enquadramento, CNAE e alíquota por credor</h2>
+<p class="mut">Ao abrir o arquivo, cada CNPJ sem classificação é consultado sozinho: Simples/MEI e órgão público ficam NÃO TRIBUTAVEL; os demais recebem a alíquota do CNAE principal pela tabela do IRnotas (bancos: 2,4%). Valores que já vêm no seu XLSX têm prioridade. Só precisa conferir o que ficar pendente. O que você alterar aqui prevalece e fica salvo neste navegador.</p>
+<div class="row bar">
+<button class="sec" id="bApi">Consultar novamente os pendentes</button><button class="danger" id="bParar" hidden>Parar consulta</button>
+<button class="sec" id="bAceitar">Aceitar todas as sugestões</button>
+<button class="sec" id="bExp">Exportar base</button>
+<button class="sec" id="bImp">Importar base</button><input id="imp" type="file" accept=".json" hidden>
+<select id="fSt" aria-label="Filtrar por status"><option value="">Todos</option><option value="pend">Pendentes</option><option value="sug">Sugestões</option><option value="auto">Automáticos</option><option value="ok">Confirmados</option><option value="arq">Do arquivo</option></select>
+<input type="text" id="busca" placeholder="Buscar nome ou CNPJ" aria-label="Buscar nome ou CNPJ">
+</div>
+<p class="mut depois" id="apiMsg" aria-live="polite" style="margin-bottom:10px!important">A consulta envia só os números de CNPJ para BrasilAPI, Minha Receita ou CNPJ.ws. A opção pelo Simples é a situação atual, que pode ser diferente da data do pagamento.</p>
+<div class="wrap"><table><thead><tr><th>Status</th><th>CNPJ</th><th>Credor</th><th class="n-col">Pagamentos</th><th class="n-col">Total (R$)</th><th>Enquadramento</th><th>CNAE</th><th>Alíquota %</th><th>Origem</th><th><span hidden>Ação</span></th></tr></thead><tbody id="forn"></tbody></table></div>
+</section>
+
+<section>
+<h2><span class="n">5</span>Conferir e baixar</h2>
+<div class="row" id="kpis"></div>
+<div id="aviso"></div>
+<div class="row bar acoes">
+<label>Mês para extrair <select id="fMes"></select></label>
+<label>Município <input type="text" id="muni" maxlength="60" placeholder="Ex.: Mutum" autocomplete="off"></label>
+<button id="bXlsx">Baixar XLSX</button><button class="sec" id="bZip">Baixar um XLSX por mês (.zip)</button></div>
+<p class="mut" id="nomeArq"></p>
+<div class="wrap"><table><thead id="ph"></thead><tbody id="pb"></tbody></table></div>
+<p class="mut depois" id="prevN"></p>
+</section>
+</div>
+</main>
+<script>
+"use strict";
+const BASE_MODELO={"00000000324760":["TRIBUTAVEL","64.22-1-00",2.4],"00360305089687":["TRIBUTAVEL","64.23-9-00",2.4],"00698118000116":["TRIBUTAVEL","35.14-0-00",1.2],"01311510000000":["NÃO TRIBUTAVEL","",""],"01739730000000":["NÃO TRIBUTAVEL","",""],"02457380000000":["NÃO TRIBUTAVEL","",""],"02537890000109":["TRIBUTAVEL","46.44-3-01",1.2],"02558157000162":["TRIBUTAVEL","61.10-8-01",4.8],"02563944000100":["TRIBUTAVEL","47.44-0-05",1.2],"04172480000000":["NÃO TRIBUTAVEL","",""],"04276280000000":["NÃO TRIBUTAVEL","",""],"04517270000000":["NÃO TRIBUTAVEL","",""],"05748871000101":["TRIBUTAVEL","47.32-6-00",1.2],"07339730000000":["NÃO TRIBUTAVEL","",""],"07657865000174":["TRIBUTAVEL","47.44-0-01",1.2],"08320470000000":["NÃO TRIBUTAVEL","",""],"08382110000000":["NÃO TRIBUTAVEL","",""],"08709240000000":["NÃO TRIBUTAVEL","",""],"08758000000167":["TRIBUTAVEL","46.41-9-03",1.2],"08895190000000":["NÃO TRIBUTAVEL","",""],"09104426000160":["NÃO TRIBUTAVEL","",""],"09470790000000":["NÃO TRIBUTAVEL","",""],"09932250000000":["NÃO TRIBUTAVEL","",""],"10513500000000":["NÃO TRIBUTAVEL","",""],"10869500000000":["NÃO TRIBUTAVEL","",""],"11166500000000":["NÃO TRIBUTAVEL","",""],"11568200000000":["NÃO TRIBUTAVEL","",""],"11699534000174":["TRIBUTAVEL","65.12-0-00",2.4],"12916400000000":["NÃO TRIBUTAVEL","",""],"13264773000127":["TRIBUTAVEL","46.45-1-01",1.2],"14199700000000":["NÃO TRIBUTAVEL","",""],"17254500000000":["NÃO TRIBUTAVEL","",""],"17349596000132":["TRIBUTAVEL","47.31-8-00",0.24],"18134800000000":["NÃO TRIBUTAVEL","",""],"18209965000154":["TRIBUTAVEL","46.61-3-00",1.2],"18715600000000":["NÃO TRIBUTAVEL","",""],"20098200000000":["NÃO TRIBUTAVEL","",""],"20489100000000":["NÃO TRIBUTAVEL","",""],"20601837000608":["TRIBUTAVEL","47.44-0-01",1.2],"20628376000152":["TRIBUTAVEL","45.11-1-04",1.2],"20914500000000":["NÃO TRIBUTAVEL","",""],"21083795000119":["TRIBUTAVEL","86.10-1-02",4.8],"21251905000104":["TRIBUTAVEL","69.12-5-00",4.8],"21427400000000":["NÃO TRIBUTAVEL","",""],"21523543000163":["TRIBUTAVEL","45.30-7-05",1.2],"22662400000000":["NÃO TRIBUTAVEL","",""],"22803900000000":["NÃO TRIBUTAVEL","",""],"22996300000000":["NÃO TRIBUTAVEL","",""],"23311800000000":["NÃO TRIBUTAVEL","",""],"23705300000000":["NÃO TRIBUTAVEL","",""],"26694710000152":["TRIBUTAVEL","86.30-5-03",4.8],"27125307000175":["TRIBUTAVEL","41.20-4-00",1.2],"27550300000000":["NÃO TRIBUTAVEL","",""],"28123100000000":["NÃO TRIBUTAVEL","",""],"28143300000000":["NÃO TRIBUTAVEL","",""],"30330883000169":["TRIBUTAVEL","45.11-1-03",1.2],"30367700000000":["NÃO TRIBUTAVEL","",""],"31546700000000":["NÃO TRIBUTAVEL","",""],"32472000000000":["NÃO TRIBUTAVEL","",""],"33000100000000":["NÃO TRIBUTAVEL","",""],"33041260048604":["TRIBUTAVEL","47.53-9-00",1.2],"33584600000000":["NÃO TRIBUTAVEL","",""],"34386400000000":["NÃO TRIBUTAVEL","",""],"35569300000000":["NÃO TRIBUTAVEL","",""],"35825700000000":["NÃO TRIBUTAVEL","",""],"36391700000000":["NÃO TRIBUTAVEL","",""],"36976500000000":["NÃO TRIBUTAVEL","",""],"38651059000112":["TRIBUTAVEL","43.21-5-00",1.2],"39346861035038":["TRIBUTAVEL","74.90-1-04",4.8],"39786983001736":["TRIBUTAVEL","45.11-1-01",1.2],"40771800000000":["NÃO TRIBUTAVEL","",""],"40975800000000":["NÃO TRIBUTAVEL","",""],"41041388000156":["TRIBUTAVEL","94.93-6-00",4.8],"41466200000000":["NÃO TRIBUTAVEL","",""],"41756900000000":["NÃO TRIBUTAVEL","",""],"41814269000199":["TRIBUTAVEL","86.30-5-03",4.8],"42184100000000":["NÃO TRIBUTAVEL","",""],"44376566000198":["TRIBUTAVEL","47.44-0-99",1.2],"47123700000000":["NÃO TRIBUTAVEL","",""],"48189900000000":["NÃO TRIBUTAVEL","",""],"60746948276703":["TRIBUTAVEL","64.22-1-00",2.4],"65312000000000":["NÃO TRIBUTAVEL","",""],"65965154000163":["TRIBUTAVEL","46.61-3-00",1.2],"71000731000185":["NÃO TRIBUTAVEL","",""],"86534400000000":["NÃO TRIBUTAVEL","",""]};
+const STYLES="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\"><numFmts count=\"4\"><numFmt numFmtId=\"43\" formatCode=\"_-* #,##0.00_-;\\-* #,##0.00_-;_-* &quot;-&quot;??_-;_-@_-\"/><numFmt numFmtId=\"164\" formatCode=\"000000000\\-00\"/><numFmt numFmtId=\"165\" formatCode=\"&quot;R$&quot;\\ #,##0.00\"/><numFmt numFmtId=\"166\" formatCode=\"000000000000\\-00\"/></numFmts><fonts count=\"4\" x14ac:knownFonts=\"1\"><font><sz val=\"11\"/><color theme=\"1\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><sz val=\"11\"/><color theme=\"1\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"8\"/><color rgb=\"FF333333\"/><name val=\"Arial\"/><family val=\"2\"/></font><font><b/><sz val=\"11\"/><color theme=\"1\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font></fonts><fills count=\"3\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF00B050\"/><bgColor indexed=\"64\"/></patternFill></fill></fills><borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count=\"2\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/><xf numFmtId=\"43\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"/></cellStyleXfs><cellXfs count=\"17\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"2\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/><xf numFmtId=\"11\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/><xf numFmtId=\"14\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/><xf numFmtId=\"43\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\"/><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyAlignment=\"1\"><alignment horizontal=\"left\"/></xf><xf numFmtId=\"43\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/><xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf numFmtId=\"165\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/><xf numFmtId=\"165\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyNumberFormat=\"1\" applyFont=\"1\"/><xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"3\" fillId=\"2\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\"/><xf numFmtId=\"2\" fontId=\"3\" fillId=\"2\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\"/><xf numFmtId=\"43\" fontId=\"3\" fillId=\"2\" borderId=\"0\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\"/><xf numFmtId=\"166\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/></cellXfs><cellStyles count=\"2\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/><cellStyle name=\"Vírgula\" xfId=\"1\" builtinId=\"3\"/></cellStyles><dxfs count=\"0\"/><tableStyles count=\"0\" defaultTableStyle=\"TableStyleMedium9\" defaultPivotStyle=\"PivotStyleLight16\"/></styleSheet>";
+const COLS=["ANO","MÊS","CNPJ","ENQUADRAMENTO TRIBUTARIO","NOME CREDOR","N EMPENHO","DATA PAGAMENTO","HISTORICO","BASE DE CALCULO","CNAE","ALIQUOTA","VALOR IR PJ"];
+const CAMPOS=[["ano","ANO",["num_ano_referencia","ano"]],["mes","MÊS",["num_mes_referencia","mes"]],["doc","CNPJ",["num_doc_credor","cnpj_credor","cnpj"]],["nome","NOME CREDOR",["nom_credor","nome_credor","credor"]],["emp","N EMPENHO",["num_empenho","n_empenho","empenho"]],["data","DATA PAGAMENTO",["dat_pagamento","data_pagamento"]],["hist","HISTORICO",["dsc_pagamento","historico"]],["base","BASE DE CALCULO",["vlr_pag_fonte","base_de_calculo","valor_pago","vlr_pago"]],["enq","ENQUADRAMENTO TRIBUTARIO",["enquadramento_tributario","enquadramento_tributacao","enquadramento"],true],["cnae","CNAE",["cnae"],true],["aliq","ALIQUOTA",["aliquota"],true],["org","(filtro) Órgão",["cod_orgao"],true],["anu","(conferência) Anulado",["vlr_anu_fonte"],true]];
+const MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const $=id=>document.getElementById(id);
+let head=[],raw=[],map={},user={},api={},rodada=0,consultando=false,editado=new Set();
+try{user=JSON.parse(localStorage.getItem("irpj_base")||"{}");api=JSON.parse(localStorage.getItem("irpj_api")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("irpj_base",JSON.stringify(user))}catch(e){}};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+const brl=v=>v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtCnpj=c=>c.length===14?c.replace(/^(..)(...)(...)(....)(..)$/,"$1.$2.$3/$4-$5"):c;
+
+/* ---------- leitura ---------- */
+function parseCSV(txt){
+  const linhas=txt.replace(/^\uFEFF/,"").split(/\r\n|\n|\r/);
+  const sep=(linhas[0].match(/;/g)||[]).length?";":",";
+  const split=l=>{const out=[];let i=0;for(;;){let v="";
+    if(l[i]==='"'){let j=i+1;for(;j<l.length;j++){if(l[j]==='"'){if(l[j+1]==='"'){v+='"';j++}else break}else v+=l[j]}
+      const k=l.indexOf(sep,j+1);if(j<l.length)v+=l.slice(j+1,k<0?l.length:k);out.push(v);if(k<0)return out;i=k+1}
+    else{const k=l.indexOf(sep,i);if(k<0){out.push(l.slice(i));return out}out.push(l.slice(i,k));i=k+1}}};
+  const h=split(linhas[0]).map(s=>s.trim()),rows=[];let buf="";
+  for(let n=1;n<linhas.length;n++){
+    if(!buf&&!linhas[n].trim())continue;
+    buf=buf?buf+" "+linhas[n]:linhas[n];
+    const r=split(buf);
+    if(r.length<h.length)continue;            // quebra de linha dentro do histórico
+    if(r.length>h.length)throw new Error(`Linha ${n+1}: ${r.length} campos, esperados ${h.length}. Há um separador sobrando.`);
+    rows.push(r);buf="";
+  }
+  if(buf)throw new Error("O arquivo termina com uma linha incompleta.");
+  return{h,rows};
+}
+/* ---------- leitura de XLSX (sem bibliotecas) ---------- */
+const desxml=s=>s.replace(/&(#x?[0-9a-fA-F]+|amp|lt|gt|quot|apos);/g,(m,e)=>e[0]==="#"?String.fromCodePoint(e[1]==="x"?parseInt(e.slice(2),16):+e.slice(1)):{amp:"&",lt:"<",gt:">",quot:'"',apos:"'"}[e]).replace(/_x000D_/g,"");
+const textoT=x=>{let s="",m;const re=/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g,y=x.replace(/<rPh[\s\S]*?<\/rPh>/g,"");while(m=re.exec(y))s+=m[1];return desxml(s)};
+async function unzip(buf){
+  const v=new DataView(buf),u=new Uint8Array(buf);let e=u.length-22;
+  while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error("Arquivo XLSX corrompido.");
+  let p=v.getUint32(e+16,true);const dir={},dec=new TextDecoder();
+  for(let i=v.getUint16(e+10,true);i>0;i--){const met=v.getUint16(p+10,true),tam=v.getUint32(p+20,true),n=v.getUint16(p+28,true),lh=v.getUint32(p+42,true);
+    dir[dec.decode(u.subarray(p+46,p+46+n))]={met,tam,lh};p+=46+n+v.getUint16(p+30,true)+v.getUint16(p+32,true)}
+  return async nome=>{const f=dir[nome];if(!f)return"";
+    const ini=f.lh+30+v.getUint16(f.lh+26,true)+v.getUint16(f.lh+28,true),d=u.subarray(ini,ini+f.tam);
+    if(f.met===0)return dec.decode(d);
+    return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()};
+}
+const chave=h=>norm(h).replace(/\s+/g,"_");
+async function parseXLSX(buf){
+  const ler=await unzip(buf),wb=await ler("xl/workbook.xml"),rels=await ler("xl/_rels/workbook.xml.rels");
+  const alvo={};for(const m of rels.matchAll(/<Relationship\b[^>]*>/g)){const id=/\bId="([^"]+)"/.exec(m[0]),t=/\bTarget="([^"]+)"/.exec(m[0]);if(id&&t)alvo[id[1]]=t[1].startsWith("/")?t[1].slice(1):"xl/"+t[1]}
+  const ss=[];for(const m of (await ler("xl/sharedStrings.xml")).matchAll(/<si>([\s\S]*?)<\/si>|<si\/>/g))ss.push(textoT(m[1]||""));
+  const conhecidos=new Set(CAMPOS.flatMap(c=>c[2]));
+  for(const sh of wb.matchAll(/<sheet\b[^>]*\br:id="([^"]+)"/g)){
+    const x=await ler(alvo[sh[1]]);let h=null,docCol=-1,vistas=0;const rows=[];
+    for(const rm of x.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)){
+      const corpo=rm[1];if(!corpo||(!corpo.includes("<v>")&&!corpo.includes("<is>")))continue;
+      const r=[];let col=-1;
+      for(const c of corpo.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){
+        const ref=/\br="([A-Z]+)/.exec(c[1]),t=/\bt="(\w+)"/.exec(c[1])?.[1],d=c[2]||"";
+        col=ref?[...ref[1]].reduce((a,l)=>a*26+l.charCodeAt(0)-64,0)-1:col+1;
+        const vm=/<v>([\s\S]*?)<\/v>/.exec(d);let v="";
+        if(t==="inlineStr")v=textoT(d);else if(vm)v=t==="s"?ss[+vm[1]]??"":t==="str"||t==="e"||t==="b"?desxml(vm[1]):String(Number(vm[1]));
+        if(col===docCol&&!t&&/^[1-9]\d{0,13}$/.test(v))v=v.padStart(14,"0"); // CNPJ numérico perde os zeros à esquerda
+        r[col]=v;
+      }
+      const lin=Array.from(r,v=>v??"");
+      if(!h){const ks=lin.map(chave);
+        if(ks.filter(k=>conhecidos.has(k)).length>=5){h=lin.map((v,i)=>v.trim()||"(coluna "+(i+1)+")");docCol=ks.findIndex(k=>k==="cnpj"||k==="num_doc_credor")}
+        else if(++vistas>=10)break;
+        continue}
+      while(lin.length<h.length)lin.push("");
+      // linhas de SUBTOTAL/TOTAL e vazias não são pagamentos
+      const ident=h.some((n,i)=>["cnpj","num_doc_credor","nome_credor","nom_credor","data_pagamento","dat_pagamento","n_empenho","num_empenho"].includes(chave(n))&&lin[i].trim());
+      if(ident)rows.push(lin);
+    }
+    if(h)return{h,rows};
+  }
+  throw new Error("Não encontrei a linha de cabeçalho em nenhuma aba do XLSX.");
+}
+function classeArquivo(enq,cnae,aliq){
+  const n=norm(enq);let a=aliq===""?"":num(aliq.replace("%",""));
+  if(a!==""&&(isNaN(a)||a<0||a>=100))return{erro:"alíquota "+aliq};
+  if(a!==""&&a>0&&(a<0.1||aliq.includes("%")&&a<0.1))a=a*100; // célula formatada como %
+  if(a!=="")a=Math.round(a*1e4)/1e4;
+  if(!n)return a===""?null:{e:"TRIBUTAVEL",c:cnae,a};
+  if(/^n.{0,3}o?[ _-]*tribut/.test(n)&&n!=="tributavel")return{e:"NÃO TRIBUTAVEL",c:"",a:""};
+  if(/^tribut/.test(n))return a===""?null:{e:"TRIBUTAVEL",c:cnae,a};
+  return{erro:"enquadramento "+enq};
+}
+function num(s){s=String(s).trim().replace(/R\$\s?/,"");if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");const v=Number(s);return s!==""&&isFinite(v)?v:NaN}
+function data(s){s=String(s).trim();
+  if(/^\d{5}(\.\d+)?$/.test(s)){const x=new Date((Math.floor(+s)-25569)*864e5);return{serial:Math.floor(+s),br:x.toLocaleDateString("pt-BR",{timeZone:"UTC"})}}
+  let m=/^(\d{4})-?(\d\d)-?(\d\d)/.exec(s.trim()),y,mo,d;
+  if(m)[,y,mo,d]=m;else{m=/^(\d\d)\/(\d\d)\/(\d{4})/.exec(s.trim());if(!m)return null;[,d,mo,y]=m}
+  const t=Date.UTC(+y,mo-1,+d),x=new Date(t);
+  return x.getUTCMonth()===mo-1&&x.getUTCDate()===+d?{serial:t/864e5+25569,br:`${d}/${mo}/${y}`}:null}
+function docInfo(s){s=s.trim();if(s.includes("*"))return{t:"PF",d:s};const d=s.replace(/\D/g,"");
+  if(!d||s.startsWith("-"))return{t:"NI",d:""};if(d.length<=11)return{t:"PF",d};return{t:"PJ",d:d.padStart(14,"0")}}
+
+function registros(){
+  const ix={};for(const[k]of CAMPOS)ix[k]=map[k]===""?-1:head.indexOf(map[k]);
+  const out=[],erros=[],ruins=[];
+  raw.forEach((r,i)=>{
+    const g=k=>ix[k]<0?"":r[ix[k]].trim();
+    const base=num(g("base")),dt=data(g("data")),anu=num(g("anu")||"0");
+    if(isNaN(base)||!dt||!+g("ano")||!(+g("mes")>=1&&+g("mes")<=12)){erros.push(i+2);return}
+    const doc=docInfo(g("doc"));
+    const cl=classeArquivo(g("enq"),g("cnae"),g("aliq"));
+    if(cl?.erro)ruins.push(`linha ${i+2} (${cl.erro})`);
+    out.push({arq:cl&&!cl.erro?cl:null,ano:+g("ano"),mes:+g("mes"),doc:doc.d,tipo:doc.t,nome:g("nome"),emp:g("emp"),data:dt,hist:g("hist"),base,anu,org:g("org")});
+  });
+  return{out,erros,ruins};
+}
+
+/* ---------- classificação ---------- */
+function classe(c){return user[c]||(BASE_MODELO[c]?{e:BASE_MODELO[c][0],c:BASE_MODELO[c][1],a:BASE_MODELO[c][2],o:"Modelo"}:null)}
+function porNome(nome){
+  const n=norm(nome).toUpperCase(),r=(e,a)=>({e,c:"",a,o:"Palavra no nome"});
+  if(/\b(MUNICIPIO|PREFEITURA|SECRETARIA|MINISTERIO|INSS|TRIBUNAL|CARTORIO)\b/.test(n))return r("NÃO TRIBUTAVEL","");
+  if(/COMBUSTIVE|\bPOSTO DE (GASOLINA|SERVICO)|\bAUTO POSTO\b/.test(n))return r("TRIBUTAVEL",0.24);
+  if(/\bBANCO\b|COOPERATIVA DE CREDITO|CREDICAF|SICOOB|\bSEGUROS\b|SEGURADORA/.test(n))return r("TRIBUTAVEL",2.4);
+  if(/TELEMAR|TELEFONICA|TELECOM|ADVOGAD|ADVOCACIA|CONTABIL|CONSULTORIA/.test(n))return r("TRIBUTAVEL",4.8);
+  if(/\bCEMIG\b|ENERGISA/.test(n))return r("TRIBUTAVEL",1.2);
+  return null;
+}
+/* Tabela CNAE → alíquota de IR, copiada de cnae-data.js do IRnotas */
+const TAB_CNAE={"0111301":1.2,"0111302":1.2,"0111303":1.2,"0111399":1.2,"0112101":1.2,"0112102":1.2,"0112199":1.2,"0113000":0.24,"0114800":1.2,"0115600":1.2,"0116401":1.2,"0116402":1.2,"0116403":1.2,"0116499":1.2,"0119901":1.2,"0119902":1.2,"0119903":1.2,"0119904":1.2,"0119905":1.2,"0119906":1.2,"0119907":1.2,"0119908":1.2,"0119909":1.2,"0119999":1.2,"0121101":1.2,"0121102":1.2,"0122900":1.2,"0131800":1.2,"0132600":1.2,"0133401":1.2,"0133402":1.2,"0133403":1.2,"0133404":1.2,"0133405":1.2,"0133406":1.2,"0133407":1.2,"0133408":1.2,"0133409":1.2,"0133410":1.2,"0133411":1.2,"0133499":1.2,"0134200":1.2,"0135100":1.2,"0139301":1.2,"0139302":1.2,"0139303":1.2,"0139304":1.2,"0139305":1.2,"0139306":0.24,"0139399":1.2,"0141501":1.2,"0141502":1.2,"0142300":1.2,"0151201":1.2,"0151202":1.2,"0151203":1.2,"0152101":1.2,"0152102":1.2,"0152103":1.2,"0153901":1.2,"0153902":1.2,"0154700":1.2,"0155501":1.2,"0155502":1.2,"0155503":1.2,"0155504":1.2,"0155505":1.2,"0159801":1.2,"0159802":1.2,"0159803":1.2,"0159804":1.2,"0159899":1.2,"0161001":1.2,"0161002":1.2,"0161003":1.2,"0161099":1.2,"0162801":1.2,"0162802":1.2,"0162803":1.2,"0162899":1.2,"0163600":1.2,"0170900":1.2,"0210101":1.2,"0210102":1.2,"0210103":1.2,"0210104":1.2,"0210105":1.2,"0210106":1.2,"0210107":1.2,"0210108":1.2,"0210109":1.2,"0210199":1.2,"0220901":1.2,"0220902":1.2,"0220903":1.2,"0220904":1.2,"0220905":1.2,"0220906":1.2,"0220999":1.2,"0230600":1.2,"0311601":1.2,"0311602":1.2,"0311603":1.2,"0311604":1.2,"0312401":1.2,"0312402":1.2,"0312403":1.2,"0312404":1.2,"0321301":1.2,"0321302":1.2,"0321303":1.2,"0321304":1.2,"0321305":1.2,"0321399":1.2,"0322101":1.2,"0322102":1.2,"0322103":1.2,"0322104":1.2,"0322105":1.2,"0322106":1.2,"0322107":1.2,"0322199":1.2,"0500301":1.2,"0500302":1.2,"0600001":0.24,"0600002":1.2,"0600003":1.2,"0710301":1.2,"0710302":1.2,"0721901":1.2,"0721902":1.2,"0722701":1.2,"0722702":1.2,"0723501":1.2,"0723502":1.2,"0724301":1.2,"0724302":1.2,"0725100":1.2,"0729401":1.2,"0729402":1.2,"0729403":1.2,"0729404":1.2,"0729405":1.2,"0810001":1.2,"0810002":1.2,"0810003":1.2,"0810004":1.2,"0810005":1.2,"0810006":1.2,"0810007":1.2,"0810008":1.2,"0810009":1.2,"0810010":1.2,"0810099":1.2,"0891600":1.2,"0892401":1.2,"0892402":1.2,"0892403":1.2,"0893200":1.2,"0899101":1.2,"0899102":1.2,"0899103":1.2,"0899199":1.2,"0910600":1.2,"0990401":1.2,"0990402":1.2,"0990403":1.2,"1011201":1.2,"1011202":1.2,"1011203":1.2,"1011204":1.2,"1011205":1.2,"1012101":1.2,"1012102":1.2,"1012103":1.2,"1012104":1.2,"1013901":1.2,"1013902":1.2,"1020101":1.2,"1020102":1.2,"1031700":1.2,"1032501":1.2,"1032599":1.2,"1033301":1.2,"1033302":1.2,"1041400":1.2,"1042200":1.2,"1043100":1.2,"1051100":1.2,"1052000":1.2,"1053800":1.2,"1061901":1.2,"1061902":1.2,"1062700":1.2,"1063500":1.2,"1064300":1.2,"1065101":1.2,"1065102":1.2,"1065103":1.2,"1066000":1.2,"1069400":1.2,"1071600":1.2,"1072401":1.2,"1072402":1.2,"1081301":1.2,"1081302":1.2,"1082100":1.2,"1091101":1.2,"1091102":1.2,"1092900":1.2,"1093701":1.2,"1093702":1.2,"1094500":1.2,"1095300":1.2,"1096100":1.2,"1099601":1.2,"1099602":1.2,"1099603":1.2,"1099604":1.2,"1099605":1.2,"1099606":1.2,"1099607":1.2,"1099699":1.2,"1111901":1.2,"1111902":1.2,"1112700":1.2,"1113501":1.2,"1113502":1.2,"1121600":1.2,"1122401":1.2,"1122402":1.2,"1122403":1.2,"1122404":1.2,"1122499":1.2,"1210700":1.2,"1220401":1.2,"1220402":1.2,"1220403":1.2,"1220499":1.2,"1311100":1.2,"1312000":1.2,"1313800":1.2,"1314600":1.2,"1321900":1.2,"1322700":1.2,"1323500":1.2,"1330800":1.2,"1340501":1.2,"1340502":1.2,"1340599":1.2,"1351100":1.2,"1352900":1.2,"1353700":1.2,"1354500":1.2,"1359600":1.2,"1411801":1.2,"1411802":1.2,"1412601":1.2,"1412602":1.2,"1412603":1.2,"1413401":1.2,"1413402":1.2,"1413403":1.2,"1414200":1.2,"1421500":1.2,"1422300":1.2,"1510600":1.2,"1521100":1.2,"1529700":1.2,"1531901":1.2,"1531902":1.2,"1532700":1.2,"1533500":1.2,"1539400":1.2,"1540800":1.2,"1610203":1.2,"1610204":1.2,"1610205":1.2,"1621800":1.2,"1622601":1.2,"1622602":1.2,"1622699":1.2,"1623400":1.2,"1629301":1.2,"1629302":1.2,"1710900":1.2,"1721400":1.2,"1722200":1.2,"1731100":1.2,"1732000":1.2,"1733800":1.2,"1741901":1.2,"1741902":1.2,"1742701":1.2,"1742702":1.2,"1742799":1.2,"1749400":1.2,"1811301":1.2,"1811302":1.2,"1812100":1.2,"1813001":1.2,"1813099":1.2,"1821100":1.2,"1822901":1.2,"1822999":1.2,"1830001":1.2,"1830002":1.2,"1830003":1.2,"1910100":1.2,"1921700":0.24,"1922501":0.24,"1922502":0.24,"1922599":0.24,"1931400":0.24,"1932200":0.24,"2011800":1.2,"2012600":1.2,"2013401":1.2,"2013402":1.2,"2014200":1.2,"2019301":1.2,"2019399":1.2,"2021500":0.24,"2022300":1.2,"2029100":1.2,"2031200":1.2,"2032100":1.2,"2033900":1.2,"2040100":1.2,"2051700":1.2,"2052500":1.2,"2061400":1.2,"2062200":1.2,"2063100":1.2,"2071100":1.2,"2072000":1.2,"2073800":1.2,"2091600":1.2,"2092401":1.2,"2092402":1.2,"2092403":1.2,"2093200":1.2,"2094100":1.2,"2099101":1.2,"2099199":1.2,"2110600":1.2,"2121101":1.2,"2121102":1.2,"2121103":1.2,"2122000":1.0,"2123800":1.2,"2211100":1.2,"2212900":1.2,"2219600":1.2,"2221800":1.2,"2222600":1.2,"2223400":1.2,"2229301":1.2,"2229302":1.2,"2229303":1.2,"2229399":1.2,"2311700":1.2,"2312500":1.2,"2319200":1.2,"2320600":1.2,"2330301":1.2,"2330302":1.2,"2330303":1.2,"2330304":1.2,"2330305":1.2,"2330399":1.2,"2341900":1.2,"2342701":1.2,"2342702":1.2,"2349401":1.2,"2349499":1.2,"2391501":1.2,"2391502":1.2,"2391503":1.2,"2392300":1.2,"2399101":1.2,"2399102":1.2,"2399199":1.2,"2411300":1.2,"2412100":1.2,"2421100":1.2,"2422901":1.2,"2422902":1.2,"2423701":1.2,"2423702":1.2,"2424501":1.2,"2424502":1.2,"2431800":1.2,"2439300":1.2,"2441501":1.2,"2441502":1.2,"2442300":1.2,"2443100":1.2,"2449101":1.2,"2449102":1.2,"2449103":1.2,"2449199":1.2,"2451200":1.2,"2452100":1.2,"2511000":1.2,"2512800":1.2,"2513600":1.2,"2521700":1.2,"2522500":1.2,"2531401":1.2,"2531402":1.2,"2532201":1.2,"2532202":1.2,"2539001":1.2,"2539002":1.2,"2541100":1.2,"2542000":1.2,"2543800":1.2,"2550101":1.2,"2550102":1.2,"2591800":1.2,"2592601":1.2,"2592602":1.2,"2593400":1.2,"2599301":1.2,"2599302":1.2,"2599399":1.2,"2610800":1.2,"2621300":1.2,"2622100":1.2,"2631100":1.2,"2632900":1.2,"2640000":1.2,"2651500":1.2,"2652300":1.2,"2660400":1.2,"2670101":1.2,"2670102":1.2,"2680900":1.2,"2710401":1.2,"2710402":1.2,"2710403":1.2,"2721000":1.2,"2722801":1.2,"2722802":1.2,"2731700":1.2,"2732500":1.2,"2733300":1.2,"2740601":1.2,"2740602":1.2,"2751100":1.2,"2759701":1.2,"2759799":1.2,"2790201":1.2,"2790202":1.2,"2790299":1.2,"2811900":1.2,"2812700":1.2,"2813500":1.2,"2814301":1.2,"2814302":1.2,"2815101":1.2,"2815102":1.2,"2821601":1.2,"2821602":1.2,"2822401":1.2,"2822402":1.2,"2823200":1.2,"2824101":1.2,"2824102":1.2,"2825900":1.2,"2829101":1.2,"2829199":1.2,"2831300":1.2,"2832100":1.2,"2833000":1.2,"2840200":1.2,"2851800":1.2,"2852600":1.2,"2853400":1.2,"2854200":1.2,"2861500":1.2,"2862300":1.2,"2863100":1.2,"2864000":1.2,"2865800":1.2,"2866600":1.2,"2869100":1.2,"2910701":1.2,"2910702":1.2,"2910703":1.2,"2920401":1.2,"2920402":1.2,"2930101":1.2,"2930102":1.2,"2930103":1.2,"2941700":1.2,"2942500":1.2,"2943300":1.2,"2944100":1.2,"2945000":1.2,"2949201":1.2,"2949299":1.2,"2950600":1.2,"3011301":1.2,"3011302":1.2,"3012100":1.2,"3031800":1.2,"3032600":1.2,"3041500":1.2,"3042300":1.2,"3050400":1.2,"3091101":1.2,"3091102":1.2,"3092000":1.2,"3099700":1.2,"3101200":1.2,"3102100":1.2,"3103900":1.2,"3104700":1.2,"3211601":1.2,"3211602":1.2,"3211603":1.2,"3212400":1.2,"3220500":1.2,"3230200":1.2,"3240001":1.2,"3240002":1.2,"3240003":1.2,"3240099":1.2,"3250701":1.2,"3250702":1.2,"3250703":1.2,"3250704":1.2,"3250705":1.2,"3250706":1.2,"3250707":1.2,"3250709":1.2,"3291400":1.2,"3292201":1.2,"3292202":1.2,"3299001":1.2,"3299002":1.2,"3299003":1.2,"3299004":1.2,"3299005":1.2,"3299006":1.2,"3299099":1.2,"3311200":1.2,"3312102":1.2,"3312103":1.2,"3312104":1.2,"3313901":1.2,"3313902":1.2,"3313999":1.2,"3314701":1.2,"3314702":1.2,"3314703":1.2,"3314704":1.2,"3314705":1.2,"3314706":1.2,"3314707":1.2,"3314708":1.2,"3314709":1.2,"3314710":1.2,"3314711":1.2,"3314712":1.2,"3314713":1.2,"3314714":1.2,"3314715":1.2,"3314716":1.2,"3314717":1.2,"3314718":1.2,"3314719":1.2,"3314720":1.2,"3314721":1.2,"3314722":1.2,"3314799":1.2,"3315500":1.2,"3316301":1.2,"3316302":1.2,"3317101":1.2,"3317102":1.2,"3319800":1.2,"3321000":1.2,"3329501":1.2,"3329599":1.2,"3511501":1.2,"3511502":1.2,"3512300":1.2,"3513100":1.2,"3514000":1.2,"3520401":0.24,"3520402":0.24,"3530100":1.2,"3600601":4.8,"3600602":4.8,"3701100":4.8,"3702900":4.8,"3811400":4.8,"3812200":4.8,"3821100":1.2,"3822000":1.2,"3831901":1.2,"3831999":1.2,"3832700":1.2,"3839401":1.2,"3839499":1.2,"3900500":1.2,"4110700":4.8,"4120400":1.2,"4211101":1.2,"4211102":1.2,"4212000":1.2,"4213800":1.2,"4221901":1.2,"4221902":1.2,"4221903":1.2,"4221904":1.2,"4221905":1.2,"4222701":1.2,"4222702":1.2,"4223500":1.2,"4291000":1.2,"4292801":1.2,"4292802":1.2,"4299501":1.2,"4299599":1.2,"4311801":1.2,"4311802":1.2,"4312600":1.2,"4313400":1.2,"4319300":1.2,"4321500":1.2,"4322301":1.2,"4322302":1.2,"4322303":1.2,"4329101":1.2,"4329102":1.2,"4329103":1.2,"4329104":1.2,"4329105":1.2,"4329199":1.2,"4330401":1.2,"4330402":1.2,"4330403":1.2,"4330404":1.2,"4330405":1.2,"4330499":1.2,"4391600":1.2,"4399101":4.8,"4399102":1.2,"4399103":1.2,"4399104":1.2,"4399105":1.2,"4399199":1.2,"4511101":1.2,"4511102":1.2,"4511103":1.2,"4511104":1.2,"4511105":1.2,"4511106":1.2,"4512901":4.8,"4512902":1.2,"4520001":1.2,"4520002":1.2,"4520003":1.2,"4520004":1.2,"4520005":1.2,"4520006":1.2,"4520007":1.2,"4520008":1.2,"4530701":1.2,"4530702":1.2,"4530703":1.2,"4530704":1.2,"4530705":1.2,"4530706":4.8,"4541201":1.2,"4541202":1.2,"4541203":1.2,"4541204":1.2,"4541206":1.2,"4541207":1.2,"4542101":4.8,"4542102":4.8,"4543900":1.2,"4611700":1.2,"4612500":1.2,"4613300":1.2,"4614100":1.2,"4615000":1.2,"4616800":1.2,"4617600":1.2,"4618401":1.2,"4618402":1.2,"4618403":1.2,"4618499":1.2,"4619200":1.2,"4621400":1.2,"4622200":1.2,"4623101":1.2,"4623102":1.2,"4623103":1.2,"4623104":1.2,"4623105":1.2,"4623106":1.2,"4623107":1.2,"4623108":1.2,"4623109":1.2,"4623199":1.2,"4631100":1.2,"4632001":1.2,"4632002":1.2,"4632003":1.2,"4633801":1.2,"4633802":1.2,"4633803":1.2,"4634601":1.2,"4634602":1.2,"4634603":1.2,"4634699":1.2,"4635401":1.2,"4635402":1.2,"4635403":1.2,"4635499":1.2,"4636201":1.2,"4636202":1.2,"4637101":1.2,"4637102":1.2,"4637103":1.2,"4637104":1.2,"4637105":1.2,"4637106":1.2,"4637107":1.2,"4637199":1.2,"4639701":1.2,"4639702":1.2,"4641901":1.2,"4641902":1.2,"4641903":1.2,"4642701":1.2,"4642702":1.2,"4643501":1.2,"4643502":1.2,"4644301":1.2,"4644302":1.2,"4645101":1.2,"4645102":1.2,"4645103":1.2,"4646001":1.2,"4646002":1.2,"4647801":1.2,"4647802":1.2,"4649401":1.2,"4649402":1.2,"4649403":1.2,"4649404":1.2,"4649405":1.2,"4649406":1.2,"4649407":1.2,"4649408":1.2,"4649409":1.2,"4649410":1.2,"4649499":1.2,"4651601":1.2,"4651602":1.2,"4652400":1.2,"4661300":1.2,"4662100":1.2,"4663000":1.2,"4664800":1.2,"4665600":1.2,"4669901":1.2,"4669999":1.2,"4671100":1.2,"4672900":1.2,"4673700":1.2,"4674500":1.2,"4679601":1.2,"4679602":1.2,"4679603":1.2,"4679604":1.2,"4679699":1.2,"4681801":0.24,"4681802":0.24,"4681803":0.24,"4681804":0.24,"4681805":1.2,"4682600":0.24,"4683400":1.2,"4684201":1.2,"4684202":1.2,"4684299":0.24,"4685100":1.2,"4686901":1.2,"4686902":1.2,"4687701":1.2,"4687702":1.2,"4687703":1.2,"4689301":1.2,"4689302":1.2,"4689399":1.2,"4691500":1.2,"4692300":1.2,"4693100":1.2,"4711301":1.2,"4711302":1.2,"4712100":1.2,"4713002":1.2,"4713004":1.2,"4713005":1.2,"4721102":1.2,"4721103":1.2,"4721104":1.2,"4722901":1.2,"4722902":1.2,"4723700":1.2,"4724500":1.2,"4729601":1.2,"4729602":1.2,"4729699":1.2,"4731800":0.24,"4732600":1.2,"4741500":1.2,"4742300":1.2,"4743100":1.2,"4744001":1.2,"4744002":1.2,"4744003":1.2,"4744004":1.2,"4744005":1.2,"4744006":1.2,"4744099":1.2,"4751201":1.2,"4751202":1.2,"4752100":1.2,"4753900":1.2,"4754701":1.2,"4754702":1.2,"4754703":1.2,"4755501":1.2,"4755502":1.2,"4755503":1.2,"4756300":1.2,"4757100":1.2,"4759801":1.2,"4759899":1.2,"4761001":1.2,"4761002":1.2,"4761003":1.2,"4762800":1.2,"4763601":1.2,"4763602":1.2,"4763603":1.2,"4763604":1.2,"4763605":1.2,"4771701":1.2,"4771702":1.2,"4771703":1.2,"4771704":1.2,"4772500":1.2,"4773300":1.2,"4774100":1.2,"4781400":1.2,"4782201":1.2,"4782202":1.2,"4783101":1.2,"4783102":1.2,"4784900":0.24,"4785701":1.2,"4785799":1.2,"4789001":1.2,"4789002":1.2,"4789003":1.2,"4789004":1.2,"4789005":1.2,"4789006":1.2,"4789007":1.2,"4789008":1.2,"4789009":1.2,"4789099":1.2,"4911600":0.24,"4912401":2.4,"4912402":2.4,"4912403":2.4,"4921301":2.4,"4921302":2.4,"4922101":2.4,"4922102":2.4,"4922103":2.4,"4923001":2.4,"4923002":2.4,"4924800":2.4,"4929901":2.4,"4929902":2.4,"4929903":2.4,"4929904":2.4,"4929999":2.4,"4930201":4.8,"4930202":4.8,"4930203":4.8,"4930204":4.8,"4940000":4.8,"4950700":4.8,"5011401":4.8,"5011402":4.8,"5012201":4.8,"5012202":4.8,"5021101":4.8,"5021102":4.8,"5022001":4.8,"5022002":4.8,"5030101":4.8,"5030102":4.8,"5030103":4.8,"5091201":4.8,"5091202":4.8,"5099801":4.8,"5099899":4.8,"5111100":4.8,"5112901":4.8,"5112999":4.8,"5120000":4.8,"5130700":4.8,"5211701":4.8,"5211702":4.8,"5211799":4.8,"5212500":4.8,"5221400":4.8,"5222200":4.8,"5223100":4.8,"5229001":4.8,"5229002":1.2,"5229099":4.8,"5231101":4.8,"5231102":4.8,"5231103":4.8,"5232000":4.8,"5239701":4.8,"5239799":4.8,"5240101":4.8,"5240199":4.8,"5250801":4.8,"5250802":4.8,"5250803":4.8,"5250804":4.8,"5250805":4.8,"5310501":4.8,"5310502":4.8,"5320201":4.8,"5320202":4.8,"5510801":4.8,"5510802":4.8,"5510803":4.8,"5590601":4.8,"5590602":4.8,"5590603":4.8,"5590699":4.8,"5611201":1.2,"5611203":1.2,"5611204":1.2,"5611205":1.2,"5612100":1.2,"5620101":1.2,"5620102":1.2,"5620103":1.2,"5620104":1.2,"5811500":1.2,"5812301":1.2,"5812302":1.2,"5813100":1.2,"5819100":1.2,"5821200":1.2,"5822101":1.2,"5822102":1.2,"5823900":1.2,"5829800":1.2,"5911101":4.8,"5911102":4.8,"5911199":4.8,"5912001":4.8,"5912002":4.8,"5912099":4.8,"5913800":4.8,"5914600":4.8,"5920100":4.8,"6010100":4.8,"6021700":4.8,"6022501":4.8,"6022502":4.8,"6110801":4.8,"6110802":4.8,"6110803":4.8,"6110899":4.8,"6120501":4.8,"6120502":4.8,"6120599":4.8,"6130200":4.8,"6141800":4.8,"6142600":4.8,"6143400":4.8,"6190601":4.8,"6190602":4.8,"6190699":4.8,"6201501":4.8,"6201502":4.8,"6202300":4.8,"6203100":4.8,"6204000":4.8,"6209100":4.8,"6311900":4.8,"6319400":4.8,"6391700":4.8,"6399200":4.8,"6410700":4.8,"6421200":4.8,"6422100":4.8,"6423900":4.8,"6424701":4.8,"6424702":4.8,"6424703":4.8,"6424704":4.8,"6431000":4.8,"6432800":4.8,"6433600":4.8,"6434400":4.8,"6435201":4.8,"6435202":4.8,"6435203":4.8,"6436100":4.8,"6437900":4.8,"6438701":4.8,"6438799":4.8,"6440900":4.8,"6450600":4.8,"6461100":4.8,"6462000":4.8,"6463800":4.8,"6470101":4.8,"6470102":4.8,"6470103":4.8,"6491300":4.8,"6492100":4.8,"6493000":4.8,"6499901":4.8,"6499902":4.8,"6499903":4.8,"6499904":4.8,"6499905":4.8,"6499999":4.8,"6511101":4.8,"6511102":4.8,"6512000":4.8,"6520100":4.8,"6530800":4.8,"6541300":4.8,"6542100":4.8,"6550200":4.8,"6611801":4.8,"6611802":4.8,"6611803":4.8,"6611804":4.8,"6612601":4.8,"6612602":4.8,"6612603":4.8,"6612604":4.8,"6612605":4.8,"6613400":4.8,"6619301":4.8,"6619302":4.8,"6619303":4.8,"6619304":4.8,"6619305":4.8,"6619399":4.8,"6621501":4.8,"6621502":4.8,"6622300":4.8,"6629100":4.8,"6630400":4.8,"6810201":4.8,"6810202":4.8,"6810203":4.8,"6821801":4.8,"6821802":4.8,"6822600":4.8,"6911701":4.8,"6911702":4.8,"6911703":4.8,"6912500":4.8,"6920601":4.8,"6920602":4.8,"7020400":4.8,"7111100":4.8,"7112000":4.8,"7119701":4.8,"7119702":4.8,"7119703":4.8,"7119704":4.8,"7119799":4.8,"7120100":4.8,"7210000":4.8,"7220700":4.8,"7311400":4.8,"7312200":4.8,"7319001":4.8,"7319002":4.8,"7319003":4.8,"7319004":4.8,"7319099":4.8,"7320300":4.8,"7410202":4.8,"7410203":4.8,"7410299":4.8,"7420001":4.8,"7420002":4.8,"7420003":4.8,"7420004":4.8,"7420005":4.8,"7490101":4.8,"7490102":4.8,"7490103":4.8,"7490104":4.8,"7490105":4.8,"7490199":4.8,"7500100":4.8,"7711000":4.8,"7719501":4.8,"7719502":4.8,"7719599":4.8,"7721700":4.8,"7722500":4.8,"7723300":4.8,"7729201":4.8,"7729202":4.8,"7729203":4.8,"7729299":4.8,"7731400":4.8,"7732201":4.8,"7732202":4.8,"7733100":4.8,"7739001":4.8,"7739002":4.8,"7739003":4.8,"7739099":4.8,"7740300":4.8,"7810800":4.8,"7820500":4.8,"7830200":4.8,"7911200":4.8,"7912100":4.8,"7990200":4.8,"8011101":4.8,"8011102":4.8,"8012900":4.8,"8020001":4.8,"8020002":4.8,"8030700":4.8,"8111700":4.8,"8112500":4.8,"8121400":4.8,"8122200":4.8,"8129000":4.8,"8130300":4.8,"8211300":4.8,"8219901":4.8,"8219999":4.8,"8220200":4.8,"8230001":4.8,"8230002":4.8,"8291100":4.8,"8292000":4.8,"8299701":4.8,"8299702":4.8,"8299703":4.8,"8299704":4.8,"8299705":4.8,"8299706":4.8,"8299707":4.8,"8299799":4.8,"8411600":4.8,"8412400":4.8,"8413200":4.8,"8421300":4.8,"8422100":4.8,"8423000":4.8,"8424800":4.8,"8425600":4.8,"8430200":4.8,"8511200":4.8,"8512100":4.8,"8513900":4.8,"8520100":4.8,"8531700":4.8,"8532500":4.8,"8533300":4.8,"8541400":4.8,"8542200":4.8,"8550301":4.8,"8550302":4.8,"8591100":4.8,"8592901":4.8,"8592902":4.8,"8592903":4.8,"8592999":4.8,"8593700":4.8,"8599601":4.8,"8599602":4.8,"8599603":4.8,"8599604":4.8,"8599605":4.8,"8599699":4.8,"8610101":4.8,"8610102":4.8,"8621601":4.8,"8621602":4.8,"8622400":4.8,"8630501":4.8,"8630502":4.8,"8630503":4.8,"8630504":4.8,"8630506":4.8,"8630507":4.8,"8630599":4.8,"8640201":4.8,"8640202":4.8,"8640203":4.8,"8640204":4.8,"8640205":4.8,"8640206":4.8,"8640207":4.8,"8640208":4.8,"8640209":4.8,"8640210":4.8,"8640211":4.8,"8640212":4.8,"8640213":4.8,"8640214":4.8,"8640299":4.8,"8650001":4.8,"8650002":4.8,"8650003":4.8,"8650004":4.8,"8650005":4.8,"8650006":4.8,"8650007":4.8,"8650099":4.8,"8660700":4.8,"8690901":4.8,"8690902":4.8,"8690903":4.8,"8690904":4.8,"8690999":4.8,"8711501":4.8,"8711502":4.8,"8711503":4.8,"8711504":4.8,"8711505":4.8,"8712300":4.8,"8720401":4.8,"8720499":4.8,"8730101":4.8,"8730102":4.8,"8730199":4.8,"8800600":4.8,"9001901":4.8,"9001902":4.8,"9001903":4.8,"9001904":4.8,"9001905":4.8,"9001906":4.8,"9001999":4.8,"9002701":4.8,"9002702":4.8,"9003500":4.8,"9101500":4.8,"9102301":4.8,"9102302":4.8,"9103100":4.8,"9200301":4.8,"9200302":4.8,"9200399":4.8,"9311500":4.8,"9312300":4.8,"9313100":4.8,"9319101":4.8,"9319199":4.8,"9321200":4.8,"9329801":4.8,"9329802":4.8,"9329803":4.8,"9329804":4.8,"9329899":4.8,"9411100":4.8,"9412001":4.8,"9412099":4.8,"9420100":4.8,"9430800":4.8,"9491000":4.8,"9492800":4.8,"9493600":4.8,"9499500":4.8,"9511800":4.8,"9512600":4.8,"9521500":4.8,"9529101":4.8,"9529102":4.8,"9529103":4.8,"9529104":4.8,"9529105":4.8,"9529106":4.8,"9529199":4.8,"9601701":4.8,"9601702":4.8,"9601703":4.8,"9602501":4.8,"9602502":4.8,"9603301":4.8,"9603302":4.8,"9603303":4.8,"9603304":4.8,"9603305":4.8,"9603399":4.8,"9609202":4.8,"9609204":4.8,"9609205":4.8,"9609206":4.8,"9609207":4.8,"9609208":4.8,"9609299":4.8,"9700500":4.8,"9900800":4.8};
+// bancos, cooperativas de crédito e financeiras (grupos 64.2 e 64.3): 2,4% em vez dos 4,8% da tabela
+for(const c in TAB_CNAE)if(/^64[23]/.test(c))TAB_CNAE[c]=2.4;
+// corrige consultas salvas neste navegador antes desse ajuste
+for(const k in api){const v=api[k],t=TAB_CNAE[v.c.replace(/\D/g,"")];if(v.e==="TRIBUTAVEL"&&t!==undefined)v.a=t}
+const fmtCnae=c=>`${c.slice(0,2)}.${c.slice(2,4)}-${c[4]}-${c.slice(5)}`; // formato do modelo
+function classificarApi(j){
+  if(j.opcao_pelo_simples===true||j.opcao_pelo_mei===true)return{e:"NÃO TRIBUTAVEL",c:"",a:"",o:j.opcao_pelo_mei===true?"MEI":"Simples Nacional"};
+  if(String(j.codigo_natureza_juridica||"").startsWith("1"))return{e:"NÃO TRIBUTAVEL",c:"",a:"",o:"Órgão público"};
+  if(!j.cnae_fiscal)return{e:"",c:"",a:"",o:"Consulta sem CNAE"};
+  const cn=String(j.cnae_fiscal).replace(/\D/g,"").padStart(7,"0"),a=TAB_CNAE[cn];
+  if(a===undefined)return{e:"",c:fmtCnae(cn),a:"",o:"CNAE fora da tabela"};
+  return{e:"TRIBUTAVEL",c:fmtCnae(cn),a,o:"Tabela CNAE"};
+}
+/* mesmas fontes e ordem do IRnotas */
+const FONTES=[
+  {url:c=>"https://brasilapi.com.br/api/cnpj/v1/"+c,n:d=>d},
+  {url:c=>"https://minhareceita.org/"+c,n:d=>d},
+  {url:c=>"https://publica.cnpj.ws/cnpj/"+c,n:d=>({cnae_fiscal:d.estabelecimento?.atividade_principal?.id,opcao_pelo_simples:String(d.simples?.simples).toLowerCase()==="sim",opcao_pelo_mei:String(d.simples?.mei).toLowerCase()==="sim",codigo_natureza_juridica:d.natureza_juridica?.id})}];
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+async function buscarCnpj(c){
+  for(let volta=0;volta<3;volta++){let limite=false;
+    for(const f of FONTES){const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),10000);
+      try{const r=await fetch(f.url(c),{signal:ctrl.signal});
+        if(r.status===429){limite=true;continue}
+        if(r.ok){const j=f.n(await r.json());if(j.cnae_fiscal||j.opcao_pelo_simples===true)return j}
+      }catch(e){}finally{clearTimeout(t)}}
+    if(!limite)break;await espera(10000*(volta+1));
+  }
+  return null;
+}
+// prioridade: o que você confirmou > consulta do CNPJ > modelo > palavra no nome (só sugestão)
+function estado(c,nome){
+  if(user[c])return{s:"ok",k:user[c]};
+  if(api[c]&&api[c].e)return{s:"auto",k:api[c]};
+  const k=classe(c);if(k&&k.e&&(k.e!=="TRIBUTAVEL"||k.a!==""))return{s:"ok",k};
+  if(api[c])return{s:"pend",k:api[c]};
+  const g=porNome(nome);return g?{s:"sug",k:g}:{s:"pend",k:{e:"",c:"",a:"",o:""}}}
+
+/* ---------- seleção ---------- */
+function selecao(mes){
+  const{out,erros,ruins}=registros(),m=mes??$("fMes").value,o=$("fOrg").value,pf=$("fPF").checked;
+  const periodo=out.filter(r=>(m===""||`${r.ano}-${r.mes}`===m)&&(o===""||r.org===o));
+  const anulados=periodo.filter(r=>r.anu&&r.anu>=r.base);
+  let lin=periodo.filter(r=>!(r.anu&&r.anu>=r.base));
+  const excl=pf?0:lin.filter(r=>r.tipo!=="PJ").length;
+  if(!pf)lin=lin.filter(r=>r.tipo==="PJ");
+  lin.sort((a,b)=>a.ano-b.ano||a.mes-b.mes||a.nome.localeCompare(b.nome,"pt-BR")||a.data.serial-b.data.serial||a.emp.localeCompare(b.emp));
+  lin=lin.map(r=>{const e=r.arq&&!editado.has(r.doc)?{s:"arq",k:r.arq}:r.tipo==="PJ"?estado(r.doc,r.nome):{s:"ok",k:{e:r.tipo==="PF"?"NÃO TRIBUTAVEL":"",c:"",a:""}};
+    const ok=["ok","auto","arq"].includes(e.s),k=ok?e.k:{e:"",c:"",a:""},trib=k.e==="TRIBUTAVEL";
+    const aliq=trib?Number(k.a):"";
+    return{...r,st:e.s,enq:k.e,cnae:trib?k.c:"",aliq,ir:trib?r.base*aliq/100:""}});
+  return{lin,excl,erros,ruins,anulados:anulados.length};
+}
+
+/* ---------- XLSX ---------- */
+const xml=s=>esc(String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g," ").slice(0,32767));
+const S=(ref,v,s)=>v===""||v==null?"":`<c r="${ref}" t="inlineStr"${s?` s="${s}"`:""}><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
+const N=(ref,v,s,f)=>`<c r="${ref}"${s?` s="${s}"`:""}>${f?`<f>${f}</f>`:""}<v>${v}</v></c>`;
+const L="ABCDEFGHIJKL";
+function sheetXml(lin,filtro){
+  const rows=[`<row r="1">${COLS.map((c,i)=>S(L[i]+1,c,i===0||i===5?12:i===2?14:i===8?15:13)).join("")}</row>`];
+  let base=0,ir=0;
+  lin.forEach((x,i)=>{const r=i+2;base+=x.base;const taxa=x.ir!=="";if(taxa)ir+=x.ir;
+    const hide=filtro&&x.enq!=="TRIBUTAVEL";
+    const cnpj=x.tipo==="PJ"?N("C"+r,Number(x.doc),16):S("C"+r,x.doc);
+    const emp=/^[1-9]\d{0,14}$/.test(x.emp)?N("F"+r,x.emp,1):S("F"+r,x.emp,1);
+    rows.push(`<row r="${r}"${hide?' hidden="1"':""}>`+N("A"+r,x.ano,1)+N("B"+r,x.mes)+cnpj+S("D"+r,x.enq,3)+S("E"+r,x.nome)+emp+N("G"+r,x.data.serial,4)+S("H"+r,x.hist)+N("I"+r,x.base,6)+S("J"+r,x.cnae)+(taxa?N("K"+r,x.aliq)+N("L"+r,x.ir,8,`I${r}*K${r}%`):"")+`</row>`)});
+  const n=lin.length+1,t=n+1,u=n+3;
+  // SUBTOTAL acompanha o filtro; TOTAL soma tudo (como no modelo)
+  const vis=lin.filter(x=>!filtro||x.enq==="TRIBUTAVEL"),vb=vis.reduce((a,x)=>a+x.base,0);
+  rows.push(`<row r="${t}">${N("I"+t,vb,6,`SUBTOTAL(9,I2:I${n})`)}${N("L"+t,ir,8,`SUBTOTAL(9,L2:L${n})`)}</row>`);
+  rows.push(`<row r="${u}">${S("H"+u,"TOTAL",9)}${N("I"+u,base,6,`SUM(I2:I${n})`)}${N("L"+u,ir,8,`SUM(L2:L${n})`)}</row>`);
+  const w=[7.71,7.57,19.29,24.71,31.43,9.14,15.29,19.29,21.57,12,11,17.71];
+  return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${filtro?'<sheetPr filterMode="1"/>':""}<dimension ref="A1:L${u}"/><sheetViews><sheetView workbookViewId="0" tabSelected="1"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${w.map((v,i)=>`<col min="${i+1}" max="${i+1}" width="${v}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.join("")}</sheetData><autoFilter ref="D1:D${n}">${filtro?'<filterColumn colId="0"><filters><filter val="TRIBUTAVEL"/></filters></filterColumn>':""}</autoFilter><pageMargins left="0.511811024" right="0.511811024" top="0.787401575" bottom="0.787401575" header="0.31496062" footer="0.31496062"/></worksheet>`;
+}
+function xlsx(lin,filtro){
+  const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R="http://schemas.openxmlformats.org/officeDocument/2006/relationships",P="http://schemas.openxmlformats.org/package/2006/",CT="application/vnd.openxmlformats-officedocument.spreadsheetml.";
+  const empty=H+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>';
+  return zip([
+    ["[Content_Types].xml",`${H}<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/>${[1,2,3].map(i=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="${CT}worksheet+xml"/>`).join("")}</Types>`],
+    ["_rels/.rels",`${H}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml",`${H}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><bookViews><workbookView/></bookViews><sheets>${[1,2,3].map(i=>`<sheet name="Plan${i}" sheetId="${i}" r:id="rId${i}"/>`).join("")}</sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Plan1!$D$1:$D$${lin.length+1}</definedName></definedNames><calcPr fullCalcOnLoad="1"/></workbook>`],
+    ["xl/_rels/workbook.xml.rels",`${H}<Relationships xmlns="${P}relationships">${[1,2,3].map(i=>`<Relationship Id="rId${i}" Type="${R}/worksheet" Target="worksheets/sheet${i}.xml"/>`).join("")}<Relationship Id="rId4" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml",STYLES],["xl/worksheets/sheet1.xml",sheetXml(lin,filtro)],["xl/worksheets/sheet2.xml",empty],["xl/worksheets/sheet3.xml",empty]]);
+}
+const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+function zip(files){ // sem compressão: sem bibliotecas externas
+  const enc=new TextEncoder(),parts=[],central=[];let off=0;
+  for(const[name,content]of files){
+    const nm=enc.encode(name),d=typeof content==="string"?enc.encode(content):content;
+    let c=~0;for(let i=0;i<d.length;i++)c=CRC[(c^d[i])&255]^(c>>>8);c=~c>>>0;
+    const mk=(sig,len,o)=>{const b=new Uint8Array(len+nm.length),v=new DataView(b.buffer);v.setUint32(0,sig,true);v.setUint16(o-4,20,true);v.setUint16(o-2,0x800,true);v.setUint16(o+4,0x21,true);v.setUint32(o+6,c,true);v.setUint32(o+10,d.length,true);v.setUint32(o+14,d.length,true);v.setUint16(o+18,nm.length,true);b.set(nm,len);return b};
+    const lh=mk(0x04034b50,30,8),cd=mk(0x02014b50,46,10);
+    new DataView(cd.buffer).setUint16(4,20,true);new DataView(cd.buffer).setUint32(42,off,true);
+    parts.push(lh,d);central.push(cd);off+=lh.length+d.length;
+  }
+  const size=central.reduce((a,b)=>a+b.length,0),e=new Uint8Array(22),v=new DataView(e.buffer);
+  v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,size,true);v.setUint32(16,off,true);
+  const all=[...parts,...central,e],out=new Uint8Array(off+size+22);let p=0;for(const a of all){out.set(a,p);p+=a.length}
+  return out;
+}
+function baixar(bytes,nome,tipo){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bytes],{type:tipo}));a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const nomeMuni=()=>$("muni").value.replace(/[\\/:*?"<>|.\x00-\x1f]+/g," ").trim().replace(/\s+/g,"_").toLocaleUpperCase("pt-BR");
+// ex.: RELATORIO_DE_PAGAMENTO_MUTUM_JANEIRO_2021.xlsx
+function nomeArq(m,lin){const[y,mm]=(m||"").split("-"),anos=m?y:[...new Set(lin.map(x=>x.ano))].sort().join("-");
+  return["RELATORIO_DE_PAGAMENTO",nomeMuni(),m?MESES[mm-1].toLocaleUpperCase("pt-BR"):"TODOS_OS_MESES",anos].filter(Boolean).join("_")+".xlsx"}
+
+/* ---------- tela ---------- */
+// guarda na base o que veio alterado no seu XLS, para valer nos próximos arquivos
+function aprender(){
+  if(CAMPOS.some(([k,,,o])=>!o&&!map[k]))return;
+  const g=new Map();for(const r of registros().out)if(r.tipo==="PJ"&&r.arq)(g.get(r.doc)||g.set(r.doc,{nome:r.nome,v:[]}).get(r.doc)).v.push(r.arq);
+  for(const[doc,f]of g){const a=f.v[0];if(f.v.some(x=>x.e!==a.e||x.c!==a.c||x.a!==a.a))continue;
+    const e=estado(doc,f.nome);
+    if(e.s!=="sug"&&e.s!=="pend"&&e.k.e===a.e&&(e.k.c||"")===a.c&&e.k.a===a.a)continue;
+    user[doc]={...a,o:"Do seu XLS"}}
+  save();
+}
+function fornecedores(){
+  const{out}=registros(),m=$("fMes").value,o=$("fOrg").value,g=new Map();
+  for(const r of out){if(r.tipo!=="PJ"||(m!==""&&`${r.ano}-${r.mes}`!==m)||(o!==""&&r.org!==o))continue;
+    const f=g.get(r.doc)||{doc:r.doc,nome:r.nome,q:0,t:0,arqs:[]};f.q++;f.t+=r.base;if(r.arq)f.arqs.push(r.arq);g.set(r.doc,f)}
+  return[...g.values()].map(f=>{if(f.arqs.length<f.q||editado.has(f.doc))return{...f,...estado(f.doc,f.nome)};
+    const varia=new Set(f.arqs.map(a=>a.e+a.c+a.a)).size>1;return{...f,s:"arq",k:{...f.arqs[0],o:varia?"Varia entre as linhas":"Do seu arquivo"}}}).sort((a,b)=>b.t-a.t);
+}
+function render(){
+  const{lin,excl,erros,ruins,anulados}=selecao(),forn=fornecedores();
+  const q=norm($("busca").value),qd=$("busca").value.replace(/\D/g,""),st=$("fSt").value;
+  $("forn").innerHTML=forn.filter(f=>(!st||f.s===st)&&(!q||norm(f.nome).includes(q)||(qd&&f.doc.includes(qd)))).map(f=>`<tr data-c="${f.doc}">
+<td><span class="tag ${f.s}">${{arq:"Do arquivo",ok:"Confirmado",auto:"Automático",sug:"Sugestão",pend:"Pendente"}[f.s]}</span></td><td class="cod">${fmtCnpj(f.doc)}</td><td class="nome">${esc(f.nome)}</td><td class="n">${f.q}</td><td class="n">${brl(f.t)}</td>
+<td><select data-f="e" aria-label="Enquadramento de ${esc(f.nome)}">${["","TRIBUTAVEL","NÃO TRIBUTAVEL"].map(v=>`<option${v===f.k.e?" selected":""}>${v}</option>`).join("")}</select></td>
+<td><input type="text" data-f="c" aria-label="CNAE de ${esc(f.nome)}" value="${esc(f.k.c)}"></td>
+<td><select data-f="a" aria-label="Alíquota de ${esc(f.nome)}">${["",.24,1.2,2.4,4.8,...([0,.24,1.2,2.4,4.8,""].includes(f.k.a)?[]:[f.k.a])].map(v=>`<option value="${v}"${String(v)===String(f.k.a)?" selected":""}>${v===""?"":String(v).replace(".",",")}</option>`).join("")}</select></td>
+<td class="mut orig">${esc(f.k.o||(f.s==="ok"?"Confirmado por você":""))}</td><td>${f.s==="sug"?'<button class="sec" data-ok>Aceitar</button>':""}</td></tr>`).join("")||'<tr><td colspan="10" class="vazio">Nenhum credor corresponde ao filtro ou à busca.</td></tr>';
+  const tb=lin.reduce((a,x)=>a+x.base,0),ti=lin.reduce((a,x)=>a+(x.ir||0),0),pend=forn.filter(f=>!["ok","auto","arq"].includes(f.s));
+  $("kpis").innerHTML=[["Linhas no XLS",lin.length.toLocaleString("pt-BR")],["Base de cálculo","R$ "+brl(tb)],["Valor IR PJ","R$ "+brl(ti)],["Credores sem confirmação",pend.length]].map(([a,b])=>`<div class="kpi">${a}<b>${b}</b></div>`).join("");
+  $("excl").textContent=[excl?`${excl} pagamentos a pessoas físicas / não informado ficaram de fora.`:"",anulados?`${anulados} pagamentos anulados ficaram de fora.`:""].join(" ");
+  let av="";
+  if(erros.length)av+=`<div class="warn err"><b>${erros.length} linhas do arquivo têm data, mês ou valor inválido e não entraram:</b> linhas ${erros.slice(0,30).join(", ")}${erros.length>30?"…":""}</div>`;
+  if(pend.length)av+=`<div class="warn"><b>Atenção: o IR ainda está incompleto.</b> ${pend.length} credores (R$ ${brl(pend.reduce((a,f)=>a+f.t,0))} em pagamentos) sairão sem ENQUADRAMENTO, CNAE, ALIQUOTA e VALOR IR PJ. Resolva no passo 4.</div>`;
+  if(ruins.length)av+=`<div class="warn err"><b>${ruins.length} linhas têm ENQUADRAMENTO ou ALIQUOTA que não reconheci</b> (usei o automático): ${esc(ruins.slice(0,10).join(", "))}${ruins.length>10?"…":""}</div>`;
+  $("aviso").innerHTML=av;
+  $("ph").innerHTML="<tr>"+COLS.map((c,i)=>`<th${i===8||i>9?' class="n-col"':""}>${c}</th>`).join("")+"</tr>";
+  $("pb").innerHTML=lin.slice(0,100).map(x=>`<tr><td>${x.ano}</td><td>${x.mes}</td><td class="cod">${fmtCnpj(x.doc)}</td><td class="num">${x.enq}</td><td class="nome">${esc(x.nome)}</td><td class="cod">${esc(x.emp)}</td><td class="num">${x.data.br}</td><td class="hist" title="${esc(x.hist)}">${esc(x.hist.slice(0,60))}${x.hist.length>60?"…":""}</td><td class="n">${brl(x.base)}</td><td class="cod">${x.cnae}</td><td class="n">${String(x.aliq).replace(".",",")}</td><td class="n">${x.ir===""?"":brl(x.ir)}</td></tr>`).join("")||'<tr><td colspan="12" class="vazio">Nenhum pagamento para o mês e o órgão selecionados.</td></tr>';
+  $("prevN").textContent=`Prévia: ${Math.min(100,lin.length)} de ${lin.length} linhas.`;
+  $("nomeArq").textContent=lin.length?"Nome do arquivo: "+nomeArq($("fMes").value,lin):"";
+  $("bXlsx").disabled=$("bZip").disabled=consultando||!lin.length;
+}
+function mapear(){
+  $("map").innerHTML=CAMPOS.map(([k,l,,opt])=>{const i=head.indexOf(map[k]);return`<tr><td><b>${l}</b></td><td><select data-m="${k}"><option value="">${opt?"(nenhuma)":"— escolher —"}</option>${head.map(h=>`<option${h===map[k]?" selected":""}>${esc(h)}</option>`).join("")}</select></td><td class="mut">${i<0?"":esc(raw[0][i].slice(0,80))}</td></tr>`}).join("")
+  +[["VALOR IR PJ","fórmula = BASE DE CALCULO × ALIQUOTA %"]].map(([a,b])=>`<tr><td><b>${a}</b></td><td colspan="2" class="mut">Calculado — ${b}</td></tr>`).join("");
+}
+function filtros(){
+  const falta=CAMPOS.filter(([k,,,opt])=>!opt&&!map[k]).map(c=>c[1]);
+  $("nCol").textContent=falta.length?`${falta.length} sem correspondência`:`${CAMPOS.filter(([k])=>map[k]).length} reconhecidas`;
+  if(falta.length)$("dCol").open=true;
+  $("msg").innerHTML=falta.length?`<div class="warn err">Não encontrei no arquivo: <b>${falta.join(", ")}</b>. Escolha a coluna no passo 2.</div>`:"";
+  for(const s of $("app").querySelectorAll("section"))if(s!==$("app").firstElementChild)s.hidden=!!falta.length;
+  if(falta.length)return;
+  const{out}=registros(),ms=[...new Set(out.map(r=>`${r.ano}-${r.mes}`))].sort((a,b)=>{const[x,y]=a.split("-"),[z,w]=b.split("-");return x-z||y-w});
+  $("fMes").innerHTML=ms.map(m=>{const[y,mm]=m.split("-");return`<option value="${m}">${MESES[mm-1]}/${y}</option>`}).join("");
+  $("fMes").insertAdjacentHTML("afterbegin",'<option value="">Todos os meses (um só arquivo)</option>');$("fMes").value="";
+  $("fOrg").innerHTML='<option value="">Todos</option>'+[...new Set(out.map(r=>r.org).filter(Boolean))].sort().map(o=>`<option value="${esc(o)}">Órgão ${esc(o)}</option>`).join("");
+  render();
+}
+async function abrir(file){
+  try{
+    $("msg").textContent="Lendo…";$("app").hidden=true;rodada++;consultando=false;
+    const buf=await file.arrayBuffer(),b=new Uint8Array(buf,0,Math.min(4,buf.byteLength));let p;editado=new Set();
+    if(b[0]===0xD0&&b[1]===0xCF)throw new Error("Este é o formato antigo .xls (ou um arquivo com senha). No Excel, use Salvar como → Pasta de Trabalho do Excel (.xlsx) e envie de novo.");
+    if(b[0]===0x50&&b[1]===0x4B)p=await parseXLSX(buf);
+    else{let txt;try{txt=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder("windows-1252").decode(buf)}p=parseCSV(txt)}
+    if(!p.rows.length)throw new Error("O arquivo não tem linhas de dados.");
+    const nm=new RegExp("^RELATORIO_DE_PAGAMENTO_(.+?)_("+MESES.join("|")+"|TODOS_OS_MESES)_\\d{4}","i").exec(file.name);
+    $("muni").value=nm?nm[1].replace(/_/g," "):"";
+    head=p.h;raw=p.rows;map={};
+    for(const[k,,al]of CAMPOS)map[k]=al.map(a=>head.find(h=>chave(h)===a)).find(Boolean)||"";
+    // um XLS no modelo já traz as linhas escolhidas: não descarta pessoa física
+    $("fPF").checked=!!map.enq;aprender();
+    $("app").hidden=false;mapear();filtros();
+    if(CAMPOS.every(([k,,,o])=>o||map[k]))$("msg").innerHTML=`<p class="mut">${esc(file.name)} — ${raw.length.toLocaleString("pt-BR")} pagamentos lidos.</p>`;
+    if(CAMPOS.every(([k,,,o])=>o||map[k]))consultar(false);
+  }catch(e){$("app").hidden=true;$("msg").innerHTML=`<div class="warn err">Não foi possível ler o arquivo: ${esc(e.message)}</div>`}
+}
+$("drop").onclick=()=>$("file").click();
+$("file").onclick=e=>e.stopPropagation();
+$("drop").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click()}};
+$("file").onchange=e=>{if(e.target.files[0])abrir(e.target.files[0]);e.target.value=""};
+for(const ev of["dragover","dragleave","drop"])$("drop").addEventListener(ev,e=>{e.preventDefault();$("drop").classList.toggle("on",ev==="dragover");if(ev==="drop"&&e.dataTransfer.files[0])abrir(e.dataTransfer.files[0])});
+$("map").onchange=e=>{map[e.target.dataset.m]=e.target.value;mapear();filtros();if(CAMPOS.every(([k,,,o])=>o||map[k]))consultar(false)};
+for(const id of["fMes","fOrg","fPF","fSt"])$(id).onchange=render;
+$("busca").oninput=render;
+$("muni").oninput=render;
+function gravar(tr,origem){editado.add(tr.dataset.c);const g=f=>tr.querySelector(`[data-f=${f}]`).value.trim();const e=g("e"),a=g("a");
+  if(!e){delete user[tr.dataset.c]}else user[tr.dataset.c]={e,c:e==="TRIBUTAVEL"?g("c"):"",a:e==="TRIBUTAVEL"&&a!==""?Number(a):"",o:origem};}
+$("forn").onchange=e=>{gravar(e.target.closest("tr"),"Confirmado por você");save();render()};
+$("forn").onclick=e=>{if(e.target.dataset.ok===undefined)return;const tr=e.target.closest("tr");gravar(tr,"Sugestão aceita");save();render()};
+$("bAceitar").onclick=()=>{const l=fornecedores().filter(f=>f.s==="sug");
+  if(!l.length)return alert("Não há sugestões para aceitar.");
+  if(!confirm(`Aceitar ${l.length} sugestões sem revisar uma a uma? Elas passam a calcular IR no XLS.`))return;
+  for(const f of l)user[f.doc]={...f.k,o:"Sugestão aceita · "+f.k.o};save();render()};
+async function consultar(refazer){
+  const minha=++rodada,{out}=registros();
+  const l=[...new Set(out.filter(r=>r.tipo==="PJ"&&!r.arq).map(r=>r.doc))].filter(c=>!user[c]&&(!api[c]||(refazer&&!api[c].e)));
+  if(!l.length){consultando=false;$("bParar").hidden=true;$("apiMsg").textContent="Todos os CNPJs já foram consultados.";render();return}
+  consultando=true;$("bParar").hidden=false;$("bApi").disabled=true;render();
+  let feito=0,fila=0,semResp=0,seguidas=0;
+  const gravarApi=()=>{try{localStorage.setItem("irpj_api",JSON.stringify(api))}catch(e){}};
+  const trabalhador=async()=>{while(fila<l.length&&minha===rodada&&seguidas<15){const c=l[fila++];const j=await buscarCnpj(c);
+    if(minha!==rodada)return;
+    if(j){api[c]=classificarApi(j);seguidas=0}else{semResp++;seguidas++}
+    feito++;$("apiMsg").textContent=`Consultando CNPJs: ${feito} de ${l.length}… aguarde para baixar o XLSX.`;
+    if(feito%15===0){gravarApi();if(!$("forn").contains(document.activeElement))render()}
+    await espera(150)}};
+  await Promise.all([trabalhador(),trabalhador(),trabalhador()]);
+  gravarApi();if(minha!==rodada)return;
+  consultando=false;$("bParar").hidden=true;$("bApi").disabled=false;
+  $("apiMsg").textContent=`Consulta encerrada: ${feito-semResp} CNPJs respondidos, ${semResp} sem resposta.${seguidas>=15?" Interrompida por falhas seguidas; verifique a internet e tente de novo.":""}`;
+  render();
+}
+$("bApi").onclick=()=>consultar(true);
+$("bParar").onclick=()=>{rodada++;consultando=false;$("bParar").hidden=true;$("bApi").disabled=false;$("apiMsg").textContent="Consulta interrompida. O que já foi consultado está salvo.";render()};
+$("bExp").onclick=()=>{const all={};for(const c in BASE_MODELO)all[c]=classe(c);for(const c in api)if(api[c].e)all[c]=api[c];Object.assign(all,user);baixar(JSON.stringify(all,null,1),"base_credores.json","application/json")};
+$("bImp").onclick=()=>$("imp").click();
+$("imp").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());let n=0;
+  for(const[c,v]of Object.entries(j))if(/^\d{14}$/.test(c)&&v&&["TRIBUTAVEL","NÃO TRIBUTAVEL"].includes(v.e)&&(v.a===""||(isFinite(v.a)&&v.a>=0&&v.a<100))){user[c]={e:v.e,c:String(v.c||""),a:v.a===""?"":Number(v.a),o:String(v.o||"Importado")};n++}
+  save();render();alert(`${n} credores importados.`)}catch(x){alert("Arquivo de base inválido.")}e.target.value=""};
+const XT="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+$("bXlsx").onclick=()=>{const{lin}=selecao();baixar(xlsx(lin,$("fFiltro").checked),nomeArq($("fMes").value,lin),XT)};
+$("bZip").onclick=()=>{const files=[];for(const o of $("fMes").options)if(o.value){const l=selecao(o.value).lin;if(l.length)files.push([nomeArq(o.value,l),xlsx(l,$("fFiltro").checked)])}baixar(zip(files),["RELATORIOS_DE_PAGAMENTO",nomeMuni()].filter(Boolean).join("_")+".zip","application/zip")};
+</script>
+</body>
+</html>
