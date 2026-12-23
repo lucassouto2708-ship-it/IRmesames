@@ -84,6 +84,13 @@ p.mut:empty{display:none}
 .err{background:var(--err-s);border-color:var(--err-b);border-left-color:#c0392b}
 .acoes{margin:12px 0}
 [hidden]{display:none!important}
+/* topo azul dos quadros numerados */
+section>h2{background:var(--pri);color:#fff;border-bottom:0;border-radius:5px 5px 0 0}
+h2 .n{background:#fff}
+details>summary{background:var(--pri);color:#fff;border-radius:5px}
+details[open]>summary{border-radius:5px 5px 0 0;border-bottom:0}
+details>summary .mut{color:#d6e2f3}
+details>summary::after{color:#fff}
 /* assinatura "Desenvolvido por Lucas Souto" (padrão da marca) */
 .marca{display:flex;align-items:center}
 .cred-top{font-size:13px;color:var(--tx2);text-decoration:none;white-space:nowrap;margin-left:6px;
@@ -112,13 +119,13 @@ header .brilho{background-image:linear-gradient(110deg,#fff 35%,#9cc3f5 50%,#fff
 </style>
 </head>
 <body>
-<header><div><div class="marca"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3.5 5h17A1.5 1.5 0 0 1 22 6.500v11a1.500 1.500 0 0 1-1.500 1.500h-17A1.500 1.500 0 0 1 2 17.500v-11A1.500 1.500 0 0 1 3.500 5Zm8.500 3.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7ZM4.500 7.500v2a2 2 0 0 0 2-2Zm13 0a2 2 0 0 0 2 2v-2Zm-13 7v2h2a2 2 0 0 0-2-2Zm15 0a2 2 0 0 0-2 2h2Z"/></svg><h1>Relatório de Pagamentos — Retenção de IR PJ</h1><a class="cred-top" href="https://lucas-souto-sites.vercel.app/" target="_blank" rel="noopener">por <b class="brilho">Lucas Souto</b></a></div><p>Envie o CSV de pagamentos (ou um XLSX já alterado) e baixe o XLSX no modelo. O arquivo é processado no seu navegador.</p></div></header>
+<header><div><div class="marca"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3.5 5h17A1.5 1.5 0 0 1 22 6.500v11a1.500 1.500 0 0 1-1.500 1.500h-17A1.500 1.500 0 0 1 2 17.500v-11A1.500 1.500 0 0 1 3.500 5Zm8.500 3.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7ZM4.500 7.500v2a2 2 0 0 0 2-2Zm13 0a2 2 0 0 0 2 2v-2Zm-13 7v2h2a2 2 0 0 0-2-2Zm15 0a2 2 0 0 0-2 2h2Z"/></svg><h1>Retenção de IR PJ</h1><a class="cred-top" href="https://lucas-souto-sites.vercel.app/" target="_blank" rel="noopener">por <b class="brilho">Lucas Souto</b></a></div></div></header>
 <main>
 <section>
 <h2><span class="n">1</span>Arquivos CSV ou XLSX</h2>
 <div id="drop" role="button" tabindex="0">Arraste um ou vários arquivos CSV/XLSX aqui (pode ser de vários anos) ou <b>clique para escolher</b><input id="file" type="file" multiple accept=".csv,.xlsx,.xlsm,.xls,text/csv" hidden></div>
 <div id="msg" aria-live="polite"></div>
-<div class="row acoes" id="limpar1" hidden style="margin-bottom:0"><button class="sec" data-limpar>Limpar tudo</button><span class="mut">Zera a tela para o próximo trabalho. As classificações dos CNPJs continuam salvas.</span></div>
+<div class="row acoes" id="limpar1" hidden style="margin-bottom:0"><button class="sec" data-limpar>Limpar tudo</button></div>
 </section>
 
 <div id="app" hidden>
@@ -140,7 +147,6 @@ header .brilho{background-image:linear-gradient(110deg,#fff 35%,#9cc3f5 50%,#fff
 
 <section>
 <h2><span class="n">4</span>Enquadramento, CNAE e alíquota por credor</h2>
-<p class="mut">Ao abrir o arquivo, cada CNPJ sem classificação é consultado sozinho: Simples/MEI e órgão público ficam NÃO TRIBUTAVEL; os demais recebem a alíquota do CNAE principal pela tabela do IRnotas (bancos: 2,4%). Valores que já vêm no seu XLSX têm prioridade. Só precisa conferir o que ficar pendente. O que você alterar aqui prevalece e fica salvo neste navegador.</p>
 <div class="row bar">
 <button class="sec" id="bApi">Consultar novamente os pendentes</button><button class="danger" id="bParar" hidden>Parar consulta</button>
 <button class="sec" id="bAceitar">Aceitar todas as sugestões</button>
@@ -524,7 +530,7 @@ async function abrir(lista){
     $("app").hidden=false;$("limpar1").hidden=false;mapear();filtros();
     const ok=CAMPOS.every(([k,,,o])=>o||map[k]);
     const av=conferirArquivos(ps);if(iguais.length)av.unshift(`Ignorei arquivo repetido: ${iguais.join(", ")}.`);
-    if(ok){$("msg").innerHTML=ps.map(p=>`<p class="mut">${esc(p.nome)} — ${p.rows.length.toLocaleString("pt-BR")} pagamentos lidos.</p>`).join("")+av.map(a=>`<div class="warn">${esc(a)}</div>`).join("");consultar(false)}
+    if(ok){$("msg").innerHTML=av.map(a=>`<div class="warn">${esc(a)}</div>`).join("");consultar(false)}
   }catch(e){if(minha!==carga)return;$("app").hidden=true;$("limpar1").hidden=false;$("msg").innerHTML=`<div class="warn err">Não foi possível ler o arquivo: ${esc(e.message)}</div>`}
 }
 $("drop").onclick=()=>$("file").click();
